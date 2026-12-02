@@ -21,7 +21,9 @@
   .pt .lb { position: absolute; left: 13px; top: -9px; white-space: nowrap; font-size: 13px; font-weight: 600;
             color: #222; text-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 -1px 0 #fff; }
   .pt .lb small { display: block; font-size: 10.5px; font-weight: 400; color: #666; }
+  .pt.ll .lb { left: auto; right: 13px; text-align: right; }
   #world[data-level="far"] .pt:not(.major) .lb { display: none; }
+  #world[data-level="mid"] .pt[data-lp="low"] .lb { display: none; }
   #world[data-level="far"] .pt .lb small, #world[data-level="mid"] .pt .lb small { display: none; }
   .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
   .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
@@ -104,26 +106,27 @@ const PTS = [
   [115.2628,-8.6723,'沙努尔码头','坐快船去佩尼达，约 40–45 分钟','blue',0],
   [115.2625,-8.5069,'乌布','候选住宿区：雨林、文化、雨天有烹饪课兜底','blue',1],
   [115.4722,-8.7517,'精灵坠崖','佩尼达西线 · 只看崖顶，不下海滩','blue',1],
-  [115.5780,-8.7780,'钻石海滩 · Atuh','佩尼达东线 · 两处挨着','orange',0],
   [115.1317,-8.3703,'贾提卢维梯田','新候选 · 世界遗产梯田，2 月最绿，没有网红秋千','gray',0],
   [115.3597,-8.4226,'彭里普兰村','新候选 · 真有人住的传统村，平地好走，适合带孩子','gray',0],
   [115.4414,-8.4731,'西德门','新候选 · 阿贡火山下的梯田山谷，人少','gray',0],
-  [115.5869,-8.4121,'蒂尔塔冈加水宫','新候选 · 皇家水宫，孩子能下水玩','gray',0],
-  [115.6878,-8.3431,'阿迈德','新候选 · 东海岸雨影区，岸边就能浮潜看沉船','gray',0],
-  [115.4833,-8.6833,'Toyapakeh 码头','上岛落点之一','purple',0],
+  [115.5869,-8.4121,'蒂尔塔冈加水宫','新候选 · 皇家水宫，孩子能下水玩','gray',0,'l'],
+  [115.6878,-8.3431,'阿迈德','新候选 · 东海岸雨影区，岸边就能浮潜看沉船','gray',0,'l'],
+  [115.4833,-8.6833,'Toyapakeh 码头','上岛落点之一','purple',0,'l'],
   [115.5186,-8.6853,'Banjar Nyuh 码头','上岛落点，离西线近','purple',0],
-  [115.4667,-8.7083,'Gamat Bay','浮潜点','teal',0],
-  [115.4597,-8.7156,'水晶湾','西线 · 浮潜 + 看日落','blue',0],
+  [115.4667,-8.7083,'Gamat Bay','浮潜点','teal',0,'l','low'],
+  [115.4597,-8.7156,'水晶湾','西线 · 浮潜 + 看日落','blue',0,'l'],
   [115.4505,-8.7297,'破碎海滩 · 天使水潭','西线 · 两处挨着，只能看不能下水','blue',0],
-  [115.4583,-8.7458,'Manta Bay','浮潜 · 看蝠鲼（浪大就去不了）','teal',0],
-  [115.5194,-8.7619,'佩古扬甘瀑布','其他景点 · 台阶多','gray',0],
+  [115.4583,-8.7458,'Manta Bay','浮潜 · 看蝠鲼（浪大就去不了）','teal',0,'l','low'],
+  [115.5194,-8.7619,'佩古扬甘瀑布','其他景点 · 台阶多','gray',0,'r','low'],
   [115.5886,-8.7208,'洞穴神庙','其他景点 · Goa Giri Putri','gray',0],
+  [115.5780,-8.7780,'钻石海滩 · Atuh','佩尼达东线 · 两处挨着','orange',0,'l'],
   [115.5878,-8.7789,'树屋 · 千岛观景台','东线 · 拍照点','orange',0],
 ];
 const gmap = q => 'https://www.google.com/maps/search/' + encodeURIComponent(q + ' Bali');
-PTS.forEach(([lng, lat, name, note, color, major]) => {
+PTS.forEach(([lng, lat, name, note, color, major, side, lp]) => {
   const el = document.createElement('div');
-  el.className = 'pt c-' + color + (major ? ' major' : '');
+  el.className = 'pt c-' + color + (major ? ' major' : '') + (side === 'l' ? ' ll' : '');
+  if (lp) el.dataset.lp = lp;
   el.style.left = PX(lng) + 'px'; el.style.top = PY(lat) + 'px';
   el.innerHTML = '<div class="dot"></div><div class="lb">' + name + '<small>' + note.split('；')[0] + '</small></div>';
   el.dataset.name = name; el.dataset.note = note;
