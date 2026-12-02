@@ -2,11 +2,298 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>巴厘岛行程地图</title>
-<meta http-equiv="refresh" content="0; url=canvas.html">
-<script>location.replace('canvas.html');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>巴厘岛行程图 · 点地名看详情</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef2f5; color: #1a1a1a; }
+  #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: #eef2f5; transition: width .45s ease, height .45s ease; }
+  #view.grabbing { cursor: grabbing; }
+  body.focus #view { height: 37%; }
+  @media (orientation: landscape) and (min-width: 640px) {
+    body.focus #view { height: 100%; width: 44%; }
+  }
+  #world { position: absolute; left: 0; top: 0; width: 4600px; height: 4200px; transform-origin: 0 0; will-change: transform; }
+  #world.anim { transition: transform .45s ease; }
+  svg.land { position: absolute; left: 0; top: 0; }
+  .sea-label { position: absolute; color: #8fa6b5; letter-spacing: .35em; white-space: nowrap; }
+  .isle-label { position: absolute; color: #7c8a6d; white-space: nowrap; }
+  .pt { position: absolute; transform-origin: 0 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pt .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+  .pt .lb { position: absolute; left: 13px; top: -9px; white-space: nowrap; font-size: 13px; font-weight: 600; color: #222; text-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 -1px 0 #fff; }
+  .pt .lb small { display: block; font-size: 10.5px; font-weight: 400; color: #666; }
+  .pt.ll .lb { left: auto; right: 13px; text-align: right; }
+  .pt.sel .dot { box-shadow: 0 0 0 5px rgba(37,99,235,.35), 0 1px 5px rgba(0,0,0,.35); }
+  #world[data-level="far"] .pt:not(.major) .lb { display: none; }
+  #world[data-level="mid"] .pt[data-lp="low"] .lb { display: none; }
+  #world[data-level="far"] .pt .lb small, #world[data-level="mid"] .pt .lb small { display: none; }
+  .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
+  .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
+  .c-orange .dot { background: #d97706; }
+  .chip { position: fixed; z-index: 10; background: rgba(255,255,255,.94); border: 1px solid #dde3e8; border-radius: 12px; box-shadow: 0 2px 10px rgba(20,40,60,.10); }
+  #title { left: 12px; top: 12px; padding: 9px 13px; max-width: 74vw; }
+  #title b { font-size: 14.5px; }
+  #title span { display: block; font-size: 11px; color: #777; margin-top: 2px; }
+  #legend { left: 12px; bottom: 76px; padding: 7px 11px; font-size: 11px; color: #555; line-height: 1.9; }
+  #legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  #zoom { right: 12px; bottom: 76px; display: flex; flex-direction: column; overflow: hidden; }
+  #zoom button { width: 42px; height: 42px; border: 0; background: #fff; font-size: 19px; color: #333; cursor: pointer; }
+  #zoom button + button { border-top: 1px solid #e5eaee; }
+  #zoom button.fit { font-size: 12px; }
+  body.focus #legend, body.focus #zoom { display: none; }
+  #chips { position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid #e2e8ee; }
+  body.focus #chips { display: none; }
+  .chipsrow { display: flex; gap: 7px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0; }
+  .chipsrow::-webkit-scrollbar { display: none; }
+  .chipsrow .lab { flex: 0 0 auto; font-size: 11px; color: #93a1ad; align-self: center; padding-right: 1px; }
+  .chipbtn { flex: 0 0 auto; border: 1px solid #d8e0e8; background: #f6f9fc; color: #22303d; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 20px; cursor: pointer; }
+  .chipbtn:active { background: #e3edff; }
+  .chipbtn.art { background: #fdf3f3; border-color: #f0d9d9; }
+  #panel { position: fixed; z-index: 20; background: #f4f6f8; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); }
+  body.focus #panel.place { display: block; left: 0; right: 0; top: 37%; bottom: 0; border-top: 1px solid #e2e8ee; }
+  #panel.art { display: none; }
+  body.art #panel.art { display: block; left: 0; right: 0; bottom: 0; max-height: 62%; border-top: 1px solid #e2e8ee; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(15,35,55,.18); background: #fff; }
+  @media (orientation: landscape) and (min-width: 640px) {
+    body.focus #panel.place { left: 44%; right: 0; top: 0; bottom: 0; border-top: 0; border-left: 1px solid #e2e8ee; }
+    body.art #panel.art { left: auto; width: 46%; max-height: 100%; border-radius: 0; }
+  }
+  #panel .head { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 11px; }
+  #panel .head h2 { font-size: 17px; }
+  .tag { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 20px; background: #eef1f4; color: #66727e; }
+  .tag.ok { background: #e3edff; color: #2563eb; }
+  #panel .head .x { margin-left: auto; border: 0; background: none; font-size: 19px; color: #98a4af; cursor: pointer; padding: 2px 6px; }
+  .banner { display: block; background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 10px; box-shadow: 0 1px 6px rgba(20,40,60,.10); text-decoration: none; color: inherit; }
+  .banner img { width: 100%; height: auto; max-height: 300px; object-fit: cover; display: block; }
+  .banner .cap { padding: 9px 13px 10px; }
+  .banner .cap b { font-size: 13.5px; display: block; }
+  .banner .cap span { font-size: 11.5px; color: #77828e; display: block; margin-top: 1px; line-height: 1.5; }
+  .banner.post .cap { display: flex; gap: 10px; align-items: center; }
+  .banner.post .ic { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: #ff2e4d; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .banner.note { padding: 11px 13px; }
+  .banner.note b { font-size: 13px; display: block; margin-bottom: 2px; }
+  .banner.note p { font-size: 12.5px; color: #5c6b7a; line-height: 1.6; }
+</style>
 </head>
 <body>
-<p>正在打开巴厘岛行程地图……如果没有自动跳转，点这里：<a href="canvas.html">巴厘岛 · 无边画布</a></p>
+<div id="view"><div id="world" data-level="far"></div></div>
+
+<div class="chip" id="title"><b>巴厘岛 · 行程图</b><span>点下方地名：图缩到一侧，右边看照片和原文</span></div>
+<div class="chip" id="legend">
+  <i style="background:#2563eb"></i>已定 / 西线&ensp;<i style="background:#9b59d0"></i>佩尼达 / 码头<br>
+  <i style="background:#0e9594"></i>浮潜点&ensp;<i style="background:#d97706"></i>佩尼达东线&ensp;<i style="background:#8a8a8a"></i>新候选 / 其他
+</div>
+<div class="chip" id="zoom">
+  <button id="zin" aria-label="放大">＋</button>
+  <button id="zout" aria-label="缩小">－</button>
+  <button id="zfit" class="fit">全景</button>
+</div>
+
+<div id="chips">
+  <div class="chipsrow" id="placeChips"></div>
+  <div class="chipsrow" id="artChips" style="margin-top:7px"></div>
+</div>
+
+<div id="panel"></div>
+
+<script>
+const world = document.getElementById('world');
+const view = document.getElementById('view');
+const PX = lng => (lng - 115.0) * 6000;
+const PY = lat => (-8.2 - lat) * 6000;
+
+const BALI = [[115.06,-8.60],[115.10,-8.42],[115.20,-8.29],[115.34,-8.24],[115.50,-8.29],[115.60,-8.27],[115.69,-8.33],[115.71,-8.46],[115.68,-8.52],[115.58,-8.59],[115.48,-8.61],[115.38,-8.62],[115.28,-8.68],[115.24,-8.75],[115.22,-8.83],[115.12,-8.84],[115.09,-8.76],[115.05,-8.67]];
+const PENIDA = [[115.445,-8.690],[115.470,-8.678],[115.500,-8.672],[115.540,-8.668],[115.575,-8.675],[115.605,-8.690],[115.625,-8.715],[115.620,-8.750],[115.600,-8.775],[115.560,-8.790],[115.520,-8.785],[115.485,-8.775],[115.455,-8.755],[115.442,-8.720]];
+function land(pts, label, lx, ly) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'land'); svg.setAttribute('width', 4600); svg.setAttribute('height', 4200);
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  p.setAttribute('points', pts.map(function(q){ return PX(q[0])+','+PY(q[1]); }).join(' '));
+  p.setAttribute('fill', '#e7ecdd'); p.setAttribute('stroke', '#a9b494'); p.setAttribute('stroke-width', '3');
+  svg.appendChild(p); world.appendChild(svg);
+  const el = document.createElement('div'); el.className = 'isle-label'; el.textContent = label;
+  el.style.left = PX(lx)+'px'; el.style.top = PY(ly)+'px'; el.dataset.label = '1'; world.appendChild(el);
+}
+land(BALI, '巴 厘 岛', 115.30, -8.52);
+land(PENIDA, '佩 尼 达 岛', 115.50, -8.735);
+const sea = document.createElement('div'); sea.className = 'sea-label'; sea.textContent = '巴 厘 海 峡';
+sea.style.left = PX(115.10)+'px'; sea.style.top = PY(-8.95)+'px'; sea.dataset.label = '1'; world.appendChild(sea);
+
+const PENIDA_POST = { url: 'https://www.xiaohongshu.com/explore/69eecff00000000036030f16', t: '佩尼达双线慢游复盘（博主原文）' };
+const UBUD_POST = { url: 'https://www.xiaohongshu.com/explore/6adc7a1300000000330359f1', t: '乌布三景＋库塔冲浪复盘（博主原文）' };
+
+const PTS = [
+  {lng:115.1670,lat:-8.7482,n:'机场',d:'2/7 中午落地 · 2/12 15:30 飞雅加达；到仓谷约 40 分钟车',c:'blue',major:1,tag:'已定',tagok:1},
+  {lng:115.1385,lat:-8.6478,n:'仓谷',d:'第一晚 · 已定；周日去 La Brisa 集市（10:00–16:00），傍晚看日落吃晚饭',c:'blue',major:1,tag:'已定',tagok:1,img:'photos/canggu.jpg',credit:'照片：Cassie Gallegos / Unsplash'},
+  {lng:115.2628,lat:-8.6723,n:'沙努尔码头',d:'坐快船去佩尼达，约 40–45 分钟',c:'blue',major:0,tag:'已定',tagok:1},
+  {lng:115.2625,lat:-8.5069,n:'乌布',d:'候选住宿区：雨林、文化，雨天有烹饪课兜底',c:'blue',major:1,tag:'候选',img:'photos/ubud.jpg',credit:'照片：Vyacheslav Argenberg / Wikimedia Commons（CC BY 4.0）',post:UBUD_POST},
+  {lng:115.4722,lat:-8.7517,n:'精灵坠崖',d:'佩尼达西线 · 只看崖顶，不下海滩；下午 3 点后去人少',c:'blue',major:1,tag:'候选',img:'photos/kelingking.jpg',credit:'照片：Chainwit / Wikimedia Commons（CC BY 4.0）',post:PENIDA_POST},
+  {lng:115.1317,lat:-8.3703,n:'贾提卢维梯田',d:'新候选 · 世界遗产梯田，2 月最绿，没有网红秋千',c:'gray',major:0,tag:'新候选',img:'photos/jatiluwih.jpg',credit:'照片：Imacim / Wikimedia Commons（CC BY-SA 4.0）'},
+  {lng:115.3597,lat:-8.4226,n:'彭里普兰村',d:'新候选 · 真有人住的传统村，平地好走，适合带孩子',c:'gray',major:0,tag:'新候选'},
+  {lng:115.4414,lat:-8.4731,n:'西德门',d:'新候选 · 阿贡火山下的梯田山谷，人少',c:'gray',major:0,tag:'新候选'},
+  {lng:115.5869,lat:-8.4121,n:'蒂尔塔冈加水宫',d:'新候选 · 皇家水宫，孩子能下水玩',c:'gray',major:0,side:'l',tag:'新候选'},
+  {lng:115.6878,lat:-8.3431,n:'阿迈德',d:'新候选 · 东海岸雨影区，岸边就能浮潜看沉船',c:'gray',major:0,side:'l',tag:'新候选',img:'photos/amed.jpg',credit:'照片：Wawansatriawan bali / Wikimedia Commons（CC BY-SA 4.0）'},
+  {lng:115.4833,lat:-8.6833,n:'Toyapakeh 码头',d:'上岛落点之一',c:'purple',major:0,side:'l',tag:'佩尼达'},
+  {lng:115.5186,lat:-8.6853,n:'Banjar Nyuh 码头',d:'上岛落点，离西线近',c:'purple',major:0,tag:'佩尼达'},
+  {lng:115.4667,lat:-8.7083,n:'Gamat Bay',d:'浮潜点',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',post:PENIDA_POST},
+  {lng:115.4597,lat:-8.7156,n:'水晶湾',d:'西线 · 浮潜 + 看日落',c:'blue',major:0,side:'l',tag:'候选',img:'photos/crystal.jpg',credit:'照片：Magul / Wikimedia Commons（CC BY-SA 4.0）',post:PENIDA_POST},
+  {lng:115.4505,lat:-8.7297,n:'破碎海滩 · 天使水潭',d:'西线 · 两处挨着，只能看不能下水',c:'blue',major:0,tag:'候选',img:'photos/broken.jpg',credit:'照片：Aaron Rentfrew / Wikimedia Commons（CC BY-SA 4.0）',post:PENIDA_POST},
+  {lng:115.4583,lat:-8.7458,n:'Manta Bay',d:'浮潜 · 看蝠鲼（浪大就去不了）',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',post:PENIDA_POST},
+  {lng:115.5194,lat:-8.7619,n:'佩古扬甘瀑布',d:'其他景点 · 台阶多',c:'gray',major:0,side:'r',lp:'low',tag:'佩尼达'},
+  {lng:115.5886,lat:-8.7208,n:'洞穴神庙',d:'其他景点 · Goa Giri Putri',c:'gray',major:0,tag:'佩尼达'},
+  {lng:115.5780,lat:-8.7780,n:'钻石海滩 · Atuh',d:'佩尼达东线 · 两处挨着',c:'orange',major:0,side:'l',tag:'候选',img:'photos/diamond.jpg',credit:'照片：Stryn / Wikimedia Commons（CC BY-SA 4.0）',post:PENIDA_POST},
+  {lng:115.5878,lat:-8.7789,n:'树屋 · 千岛观景台',d:'东线 · 拍照点',c:'orange',major:0,tag:'佩尼达'}
+];
+const ptEls = [];
+PTS.forEach(function(p) {
+  const el = document.createElement('div');
+  el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '');
+  if (p.lp) el.dataset.lp = p.lp;
+  el.style.left = PX(p.lng) + 'px'; el.style.top = PY(p.lat) + 'px';
+  el.innerHTML = '<div class="dot"></div><div class="lb">' + p.n + '<small>' + p.d.split('；')[0] + '</small></div>';
+  el.dataset.name = p.n;
+  world.appendChild(el); ptEls.push(el); p.el = el;
+});
+const labelEls = [...world.querySelectorAll('[data-label]')];
+
+const ARTS = [
+  {t:'布罗莫 · 双火山自驾复盘', d:'泗水—布罗莫看日落错峰，自驾路线与避坑', url:'https://www.xiaohongshu.com/explore/6a2e0814000000001700aa98'},
+  {t:'布罗莫 · 白日自由行拆解', d:'不看日出、白天玩的逆向行程与成本模型', url:'https://www.xiaohongshu.com/explore/6aedeb4100000000090213fe'},
+  {t:'泗水 · 半日 Citywalk 研报', d:'泗水市区半天怎么逛：殖民遗产与南洋烟火', url:'https://www.xiaohongshu.com/explore/6ad02571000000000a020662'},
+  {t:'泗水 · Traveloka 租车避坑', d:'租车平台实操、费用结构（视频笔记）', url:'https://www.xiaohongshu.com/explore/68cd1dfd000000001202fef0'},
+  {t:'乌鲁瓦图 · 悬崖与海滩', d:'Single Fin 悬崖俱乐部与 Blue Point 海滩（巴厘岛）', url:'https://www.xiaohongshu.com/explore/69eb81d30000000022024d05'}
+];
+
+let s = 0.1, tx = 0, ty = 0, rafPending = false;
+function paint() {
+  world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+  const inv = 1 / s;
+  ptEls.forEach(function(el){ el.style.transform = 'scale(' + inv + ')'; });
+  labelEls.forEach(function(el){ el.style.transform = 'scale(' + inv + ')'; el.style.fontSize = '15px'; el.style.transformOrigin = '0 0'; });
+  world.dataset.level = s < 0.22 ? 'far' : (s < 0.6 ? 'mid' : 'near');
+}
+function render() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(function(){ rafPending = false; paint(); });
+}
+function fit(anim) {
+  const vw = view.clientWidth, vh = view.clientHeight;
+  const x0 = PX(115.03), x1 = PX(115.74), y0 = PY(-8.20), y1 = PY(-8.90);
+  s = Math.min(vw / (x1 - x0), vh / (y1 - y0)) * 0.97;
+  tx = (vw - (x1 - x0) * s) / 2 - x0 * s;
+  ty = (vh - (y1 - y0) * s) / 2 - y0 * s;
+  if (anim) world.classList.add('anim'); else world.classList.remove('anim');
+  paint();
+  if (anim) setTimeout(function(){ world.classList.remove('anim'); }, 500);
+}
+function zoomAt(cx, cy, f) {
+  const ns = Math.min(2.2, Math.max(0.05, s * f));
+  const k = ns / s;
+  tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns; render();
+}
+const pointers = new Map(); let moved = 0, pinchD = 0, downPt = null;
+view.addEventListener('pointerdown', function(e) {
+  if (pointers.size === 0) downPt = e.target.closest('.pt');
+  view.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+  if (pointers.size === 2) { const p = [...pointers.values()]; pinchD = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]); }
+  view.classList.add('grabbing');
+});
+view.addEventListener('pointermove', function(e) {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 1) { tx += dx; ty += dy; moved += Math.abs(dx) + Math.abs(dy); render(); }
+  else if (pointers.size === 2) {
+    const p = [...pointers.values()];
+    const d = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]);
+    const mx = (p[0][0]+p[1][0])/2, my = (p[0][1]+p[1][1])/2;
+    if (pinchD > 0) zoomAt(mx, my, d / pinchD);
+    pinchD = d; moved += 10;
+  }
+});
+function endPointer(e) {
+  const wasTap = pointers.size === 1 && moved < 6;
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) view.classList.remove('grabbing');
+  if (wasTap && downPt) {
+    const p = PTS.find(function(q){ return q.n === downPt.dataset.name; });
+    if (p) focusPlace(p);
+  }
+  if (pointers.size === 0) downPt = null;
+}
+view.addEventListener('pointerup', endPointer);
+view.addEventListener('pointercancel', endPointer);
+view.addEventListener('wheel', function(e){ e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+view.addEventListener('dblclick', function(e){ if (!e.target.closest('.pt')) zoomAt(e.clientX, e.clientY, 1.7); });
+document.getElementById('zin').onclick = function(){ zoomAt(view.clientWidth/2, view.clientHeight/2, 1.45); };
+document.getElementById('zout').onclick = function(){ zoomAt(view.clientWidth/2, view.clientHeight/2, 0.69); };
+document.getElementById('zfit').onclick = function(){ unfocus(); };
+
+const panel = document.getElementById('panel');
+function bannerHTML(p) {
+  let h = '';
+  if (p.img) h += '<a class="banner" href="' + p.img + '"><img src="' + p.img + '" alt=""><div class="cap"><b>景点照片 · 点开看大图</b><span>' + p.credit + '</span></div></a>';
+  if (p.post) h += '<a class="banner post" href="' + p.post.url + '"><div class="cap"><div class="ic">小红书</div><div><b>' + p.post.t + '</b><span>点开看博主原文和实拍图（国内可打开）</span></div></div></a>';
+  h += '<div class="banner note"><b>说明</b><p>' + p.d + '</p></div>';
+  return h;
+}
+function focusPlace(p) {
+  document.body.classList.remove('art');
+  document.body.classList.add('focus');
+  panel.className = 'place';
+  ptEls.forEach(function(el){ el.classList.toggle('sel', el.dataset.name === p.n); });
+  panel.innerHTML = '<div class="head"><h2>' + p.n + '</h2><span class="tag' + (p.tagok ? ' ok' : '') + '">' + p.tag + '</span><button class="x" id="px">✕</button></div>' + bannerHTML(p);
+  panel.scrollTop = 0;
+  document.getElementById('px').onclick = unfocus;
+  setTimeout(function(){
+    const vw = view.clientWidth, vh = view.clientHeight;
+    s = 0.85;
+    tx = vw / 2 - PX(p.lng) * s;
+    ty = vh / 2 - PY(p.lat) * s;
+    world.classList.add('anim'); paint();
+    setTimeout(function(){ world.classList.remove('anim'); }, 500);
+  }, 60);
+}
+function unfocus() {
+  document.body.classList.remove('focus'); document.body.classList.remove('art');
+  panel.className = ''; panel.innerHTML = '';
+  ptEls.forEach(function(el){ el.classList.remove('sel'); });
+  setTimeout(function(){ fit(true); }, 60);
+}
+function openArt(a) {
+  document.body.classList.remove('focus');
+  document.body.classList.add('art');
+  panel.className = 'art';
+  panel.innerHTML = '<div class="head"><h2 style="font-size:15.5px">' + a.t + '</h2><button class="x" id="px">✕</button></div>' +
+    '<a class="banner post" href="' + a.url + '"><div class="cap"><div class="ic">小红书</div><div><b>打开小红书原帖</b><span>看博主原文和实拍图（国内可打开）</span></div></div></a>' +
+    '<div class="banner note"><b>这篇讲什么</b><p>' + a.d + '</p></div>';
+  document.getElementById('px').onclick = unfocus;
+}
+const pc = document.getElementById('placeChips');
+pc.innerHTML = '<span class="lab">地点</span>';
+const allBtn = document.createElement('button');
+allBtn.className = 'chipbtn'; allBtn.textContent = '全图';
+allBtn.onclick = unfocus;
+pc.appendChild(allBtn);
+PTS.forEach(function(p){
+  const b = document.createElement('button');
+  b.className = 'chipbtn'; b.textContent = p.n;
+  b.onclick = function(){ focusPlace(p); };
+  pc.appendChild(b);
+});
+const ac = document.getElementById('artChips');
+ac.innerHTML = '<span class="lab">原文</span>';
+ARTS.forEach(function(a){
+  const b = document.createElement('button');
+  b.className = 'chipbtn art'; b.textContent = a.t;
+  b.onclick = function(){ openArt(a); };
+  ac.appendChild(b);
+});
+window.addEventListener('resize', function(){ if (!document.body.classList.contains('focus')) fit(false); });
+fit(false);
+</script>
 </body>
 </html>
