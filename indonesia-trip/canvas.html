@@ -201,8 +201,15 @@ function openCard(name, note) {
     det.style.display = ''; det.href = 'penida.html'; det.textContent = '佩尼达详细图';
   } else { det.style.display = 'none'; }
   card.classList.add('open');
+  const lift = (card.offsetHeight + 24) + 'px';
+  document.getElementById('zoom').style.bottom = lift;
+  document.getElementById('legend').style.bottom = lift;
 }
-function closeCard() { card.classList.remove('open'); }
+function closeCard() {
+  card.classList.remove('open');
+  document.getElementById('zoom').style.bottom = '12px';
+  document.getElementById('legend').style.bottom = '12px';
+}
 document.getElementById('cx').onclick = closeCard;
 document.getElementById('zin').onclick = () => zoomAt(view.clientWidth/2, view.clientHeight/2, 1.45);
 document.getElementById('zout').onclick = () => zoomAt(view.clientWidth/2, view.clientHeight/2, 0.69);
