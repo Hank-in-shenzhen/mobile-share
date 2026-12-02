@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>巴厘岛无边画布 · 位置探索版</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef2f5; color: #1a1a1a; }
+  #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+  #view.grabbing { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; width: 4600px; height: 4200px; transform-origin: 0 0;
+           background-image: radial-gradient(circle, #c3ced6 1.2px, transparent 1.3px); background-size: 48px 48px; }
+  svg.land { position: absolute; left: 0; top: 0; }
+  .sea-label { position: absolute; color: #8fa6b5; letter-spacing: .35em; white-space: nowrap; }
+  .isle-label { position: absolute; color: #7c8a6d; white-space: nowrap; }
+  .pt { position: absolute; transform-origin: 0 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pt .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%;
+             border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+  .pt .lb { position: absolute; left: 13px; top: -9px; white-space: nowrap; font-size: 13px; font-weight: 600;
+            color: #222; text-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 -1px 0 #fff; }
+  .pt .lb small { display: block; font-size: 10.5px; font-weight: 400; color: #666; }
+  #world[data-level="far"] .pt:not(.major) .lb { display: none; }
+  #world[data-level="far"] .pt .lb small, #world[data-level="mid"] .pt .lb small { display: none; }
+  .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
+  .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
+  .c-orange .dot { background: #d97706; }
+  .chip { position: fixed; z-index: 10; background: rgba(255,255,255,.94); border: 1px solid #dde3e8;
+          border-radius: 12px; box-shadow: 0 2px 10px rgba(20,40,60,.10); }
+  #title { left: 12px; top: 12px; padding: 9px 13px; max-width: 74vw; }
+  #title b { font-size: 14.5px; }
+  #title span { display: block; font-size: 11px; color: #777; margin-top: 2px; }
+  #legend { left: 12px; bottom: 12px; padding: 7px 11px; font-size: 11px; color: #555; line-height: 1.9; }
+  #legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  #zoom { right: 12px; bottom: 12px; display: flex; flex-direction: column; overflow: hidden; }
+  #zoom button { width: 42px; height: 42px; border: 0; background: #fff; font-size: 19px; color: #333; cursor: pointer; }
+  #zoom button + button { border-top: 1px solid #e5eaee; }
+  #zoom button.fit { font-size: 12px; }
+  #card { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: 12px; background: #fff; border-radius: 16px;
+          box-shadow: 0 8px 30px rgba(15,35,55,.22); padding: 15px 17px 13px; display: none; }
+  #card.open { display: block; }
+  #card h3 { font-size: 16.5px; margin-bottom: 3px; }
+  #card p { font-size: 12.5px; color: #666; line-height: 1.55; }
+  #card .row { margin-top: 11px; display: flex; gap: 9px; }
+  #card a.btn { flex: 1; text-align: center; text-decoration: none; font-size: 13.5px; font-weight: 600;
+                padding: 9px 0; border-radius: 10px; background: #2563eb; color: #fff; }
+  #card a.btn.ghost { background: #eef2f7; color: #2563eb; }
+  #card .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 18px; color: #999; cursor: pointer; padding: 4px; }
+</style>
+</head>
+<body>
+<div id="view"><div id="world" data-level="far"></div></div>
+
+<div class="chip" id="title"><b>巴厘岛 · 无边画布</b><span>拖动平移 · 双指或滚轮缩放 · 点任意点位看详情</span></div>
+<div class="chip" id="legend">
+  <i style="background:#2563eb"></i>已定 / 西线&ensp;<i style="background:#9b59d0"></i>佩尼达 / 码头<br>
+  <i style="background:#0e9594"></i>浮潜点&ensp;<i style="background:#d97706"></i>佩尼达东线&ensp;<i style="background:#8a8a8a"></i>新候选 / 其他
+</div>
+<div class="chip" id="zoom">
+  <button id="zin" aria-label="放大">＋</button>
+  <button id="zout" aria-label="缩小">－</button>
+  <button id="zfit" class="fit">全景</button>
+</div>
+
+<div id="card">
+  <button class="x" id="cx">✕</button>
+  <h3 id="ct"></h3>
+  <p id="cp"></p>
+  <div class="row">
+    <a class="btn" id="cphoto" target="_blank" rel="noopener">看照片</a>
+    <a class="btn ghost" id="cdetail" target="_blank" rel="noopener" style="display:none">详细图</a>
+  </div>
+</div>
+
+<script>
+const world = document.getElementById('world');
+const view = document.getElementById('view');
+// 投影: X=(lng-115.0)*6000, Y=(-8.2-lat)*6000
+const PX = lng => (lng - 115.0) * 6000;
+const PY = lat => (-8.2 - lat) * 6000;
+
+const BALI = [[115.06,-8.60],[115.10,-8.42],[115.20,-8.29],[115.34,-8.24],[115.50,-8.29],[115.63,-8.37],[115.71,-8.46],[115.71,-8.57],[115.62,-8.69],[115.50,-8.79],[115.34,-8.86],[115.19,-8.81],[115.09,-8.75],[115.05,-8.67]];
+const PENIDA = [[115.445,-8.690],[115.470,-8.678],[115.500,-8.672],[115.540,-8.668],[115.575,-8.675],[115.605,-8.690],[115.625,-8.715],[115.620,-8.750],[115.600,-8.775],[115.560,-8.790],[115.520,-8.785],[115.485,-8.775],[115.455,-8.755],[115.442,-8.720]];
+function land(pts, label, lx, ly) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'land'); svg.setAttribute('width', 4600); svg.setAttribute('height', 4200);
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  p.setAttribute('points', pts.map(([a,b]) => PX(a)+','+PY(b)).join(' '));
+  p.setAttribute('fill', '#e7ecdd'); p.setAttribute('stroke', '#a9b494'); p.setAttribute('stroke-width', '3');
+  svg.appendChild(p); world.appendChild(svg);
+  const el = document.createElement('div'); el.className = 'isle-label'; el.textContent = label;
+  el.style.left = PX(lx)+'px'; el.style.top = PY(ly)+'px'; el.dataset.label = '1'; world.appendChild(el);
+}
+land(BALI, '巴 厘 岛', 115.30, -8.52);
+land(PENIDA, '佩 尼 达 岛', 115.50, -8.735);
+const sea = document.createElement('div'); sea.className = 'sea-label'; sea.textContent = '巴 厘 海 峡';
+sea.style.left = PX(115.10)+'px'; sea.style.top = PY(-8.95)+'px'; sea.dataset.label = '1'; world.appendChild(sea);
+
+const PTS = [
+  // lng, lat, 名称, 说明, 颜色, 大点位
+  [115.1670,-8.7482,'机场','2/7 落地 · 2/12 飞雅加达','blue',1],
+  [115.1385,-8.6478,'仓谷','第一晚 · 已定；周日去 La Brisa 集市看日落','blue',1],
+  [115.2628,-8.6723,'沙努尔码头','坐快船去佩尼达，约 40–45 分钟','blue',0],
+  [115.2625,-8.5069,'乌布','候选住宿区：雨林、文化、雨天有烹饪课兜底','blue',1],
+  [115.4722,-8.7517,'精灵坠崖','佩尼达西线 · 只看崖顶，不下海滩','blue',1],
+  [115.5780,-8.7780,'钻石海滩 · Atuh','佩尼达东线 · 两处挨着','orange',0],
+  [115.1317,-8.3703,'贾提卢维梯田','新候选 · 世界遗产梯田，2 月最绿，没有网红秋千','gray',0],
+  [115.3597,-8.4226,'彭里普兰村','新候选 · 真有人住的传统村，平地好走，适合带孩子','gray',0],
+  [115.4414,-8.4731,'西德门','新候选 · 阿贡火山下的梯田山谷，人少','gray',0],
+  [115.5869,-8.4121,'蒂尔塔冈加水宫','新候选 · 皇家水宫，孩子能下水玩','gray',0],
+  [115.6878,-8.3431,'阿迈德','新候选 · 东海岸雨影区，岸边就能浮潜看沉船','gray',0],
+  [115.4833,-8.6833,'Toyapakeh 码头','上岛落点之一','purple',0],
+  [115.5186,-8.6853,'Banjar Nyuh 码头','上岛落点，离西线近','purple',0],
+  [115.4667,-8.7083,'Gamat Bay','浮潜点','teal',0],
+  [115.4597,-8.7156,'水晶湾','西线 · 浮潜 + 看日落','blue',0],
+  [115.4505,-8.7297,'破碎海滩 · 天使水潭','西线 · 两处挨着，只能看不能下水','blue',0],
+  [115.4583,-8.7458,'Manta Bay','浮潜 · 看蝠鲼（浪大就去不了）','teal',0],
+  [115.5194,-8.7619,'佩古扬甘瀑布','其他景点 · 台阶多','gray',0],
+  [115.5886,-8.7208,'洞穴神庙','其他景点 · Goa Giri Putri','gray',0],
+  [115.5878,-8.7789,'树屋 · 千岛观景台','东线 · 拍照点','orange',0],
+];
+const gmap = q => 'https://www.google.com/maps/search/' + encodeURIComponent(q + ' Bali');
+PTS.forEach(([lng, lat, name, note, color, major]) => {
+  const el = document.createElement('div');
+  el.className = 'pt c-' + color + (major ? ' major' : '');
+  el.style.left = PX(lng) + 'px'; el.style.top = PY(lat) + 'px';
+  el.innerHTML = '<div class="dot"></div><div class="lb">' + name + '<small>' + note.split('；')[0] + '</small></div>';
+  el.dataset.name = name; el.dataset.note = note;
+  world.appendChild(el);
+});
+const ptEls = [...document.querySelectorAll('.pt')];
+const labelEls = [...world.querySelectorAll('[data-label]')];
+
+let s = 0.1, tx = 0, ty = 0;
+function render() {
+  world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+  const inv = 1 / s;
+  ptEls.forEach(el => { el.style.transform = 'scale(' + inv + ')'; });
+  labelEls.forEach(el => { el.style.transform = 'scale(' + inv + ')'; el.style.fontSize = '15px'; el.style.transformOrigin = '0 0'; });
+  world.dataset.level = s < 0.22 ? 'far' : (s < 0.6 ? 'mid' : 'near');
+}
+function fit() {
+  const vw = view.clientWidth, vh = view.clientHeight;
+  const x0 = PX(115.03), x1 = PX(115.74), y0 = PY(-8.20), y1 = PY(-8.90);
+  s = Math.min(vw / (x1 - x0), vh / (y1 - y0)) * 0.97;
+  tx = (vw - (x1 - x0) * s) / 2 - x0 * s;
+  ty = (vh - (y1 - y0) * s) / 2 - y0 * s;
+  render();
+}
+function zoomAt(cx, cy, f) {
+  const ns = Math.min(2.2, Math.max(0.05, s * f));
+  const k = ns / s;
+  tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns; render();
+}
+// 拖动 / 点按
+const pointers = new Map(); let moved = 0, pinchD = 0;
+view.addEventListener('pointerdown', e => {
+  view.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+  if (pointers.size === 2) { const p = [...pointers.values()]; pinchD = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]); }
+  view.classList.add('grabbing');
+});
+view.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 1) { tx += dx; ty += dy; moved += Math.abs(dx) + Math.abs(dy); render(); }
+  else if (pointers.size === 2) {
+    const p = [...pointers.values()];
+    const d = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]);
+    const mx = (p[0][0]+p[1][0])/2, my = (p[0][1]+p[1][1])/2;
+    if (pinchD > 0) zoomAt(mx, my, d / pinchD);
+    pinchD = d; moved += 10;
+  }
+});
+function endPointer(e) {
+  const wasTap = pointers.size === 1 && moved < 6;
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) view.classList.remove('grabbing');
+  if (wasTap) {
+    const t = e.target.closest('.pt');
+    if (t) openCard(t.dataset.name, t.dataset.note);
+    else closeCard();
+  }
+}
+view.addEventListener('pointerup', endPointer);
+view.addEventListener('pointercancel', endPointer);
+view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+view.addEventListener('dblclick', e => { if (!e.target.closest('.pt')) zoomAt(e.clientX, e.clientY, 1.7); });
+// 卡片
+const card = document.getElementById('card');
+function openCard(name, note) {
+  document.getElementById('ct').textContent = name;
+  document.getElementById('cp').textContent = note;
+  document.getElementById('cphoto').href = gmap(name);
+  const det = document.getElementById('cdetail');
+  if (name.includes('佩尼达') || ['精灵坠崖','钻石海滩 · Atuh','水晶湾','破碎海滩 · 天使水潭','Manta Bay','Gamat Bay','Toyapakeh 码头','Banjar Nyuh 码头','树屋 · 千岛观景台','佩古扬甘瀑布','洞穴神庙'].includes(name)) {
+    det.style.display = ''; det.href = 'penida.html'; det.textContent = '佩尼达详细图';
+  } else { det.style.display = 'none'; }
+  card.classList.add('open');
+}
+function closeCard() { card.classList.remove('open'); }
+document.getElementById('cx').onclick = closeCard;
+document.getElementById('zin').onclick = () => zoomAt(view.clientWidth/2, view.clientHeight/2, 1.45);
+document.getElementById('zout').onclick = () => zoomAt(view.clientWidth/2, view.clientHeight/2, 0.69);
+document.getElementById('zfit').onclick = fit;
+window.addEventListener('resize', render);
+fit();
+</script>
+</body>
+</html>
