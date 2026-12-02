@@ -80,7 +80,7 @@ const view = document.getElementById('view');
 const PX = lng => (lng - 115.0) * 6000;
 const PY = lat => (-8.2 - lat) * 6000;
 
-const BALI = [[115.06,-8.60],[115.10,-8.42],[115.20,-8.29],[115.34,-8.24],[115.50,-8.29],[115.63,-8.37],[115.71,-8.46],[115.71,-8.57],[115.62,-8.69],[115.50,-8.79],[115.34,-8.86],[115.19,-8.81],[115.09,-8.75],[115.05,-8.67]];
+const BALI = [[115.06,-8.60],[115.10,-8.42],[115.20,-8.29],[115.34,-8.24],[115.50,-8.29],[115.60,-8.27],[115.69,-8.33],[115.71,-8.46],[115.68,-8.52],[115.58,-8.59],[115.48,-8.61],[115.38,-8.62],[115.28,-8.68],[115.24,-8.75],[115.22,-8.83],[115.12,-8.84],[115.09,-8.76],[115.05,-8.67]];
 const PENIDA = [[115.445,-8.690],[115.470,-8.678],[115.500,-8.672],[115.540,-8.668],[115.575,-8.675],[115.605,-8.690],[115.625,-8.715],[115.620,-8.750],[115.600,-8.775],[115.560,-8.790],[115.520,-8.785],[115.485,-8.775],[115.455,-8.755],[115.442,-8.720]];
 function land(pts, label, lx, ly) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -154,8 +154,9 @@ function zoomAt(cx, cy, f) {
   tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns; render();
 }
 // 拖动 / 点按
-const pointers = new Map(); let moved = 0, pinchD = 0;
+const pointers = new Map(); let moved = 0, pinchD = 0, downPt = null;
 view.addEventListener('pointerdown', e => {
+  if (pointers.size === 0) downPt = e.target.closest('.pt');
   view.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
   if (pointers.size === 2) { const p = [...pointers.values()]; pinchD = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]); }
@@ -180,10 +181,10 @@ function endPointer(e) {
   pointers.delete(e.pointerId);
   if (pointers.size === 0) view.classList.remove('grabbing');
   if (wasTap) {
-    const t = e.target.closest('.pt');
-    if (t) openCard(t.dataset.name, t.dataset.note);
+    if (downPt) openCard(downPt.dataset.name, downPt.dataset.note);
     else closeCard();
   }
+  if (pointers.size === 0) downPt = null;
 }
 view.addEventListener('pointerup', endPointer);
 view.addEventListener('pointercancel', endPointer);
