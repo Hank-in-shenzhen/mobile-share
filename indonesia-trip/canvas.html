@@ -10,8 +10,7 @@
   body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef2f5; color: #1a1a1a; }
   #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
   #view.grabbing { cursor: grabbing; }
-  #world { position: absolute; left: 0; top: 0; width: 4600px; height: 4200px; transform-origin: 0 0;
-           background-image: radial-gradient(circle, #c3ced6 1.2px, transparent 1.3px); background-size: 48px 48px; }
+  #world { position: absolute; left: 0; top: 0; width: 4600px; height: 4200px; transform-origin: 0 0; will-change: transform; }
   svg.land { position: absolute; left: 0; top: 0; }
   .sea-label { position: absolute; color: #8fa6b5; letter-spacing: .35em; white-space: nowrap; }
   .isle-label { position: absolute; color: #7c8a6d; white-space: nowrap; }
@@ -72,9 +71,6 @@
   <img class="ph" id="cimg" alt="">
   <h3 id="ct"></h3>
   <p id="cp"></p>
-  <div class="row" id="crow" style="display:none">
-    <a class="btn ghost" id="cdetail" rel="noopener" style="display:none">详细图</a>
-  </div>
   <div class="credit" id="ccredit"></div>
 </div>
 
@@ -154,7 +150,13 @@ function saveState() {
     try { sessionStorage.setItem('canvasView', JSON.stringify({ s, tx, ty, card: curCard, t: Date.now() })); } catch (e) {}
   }, 200);
 }
+let rafPending = false;
 function render() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(() => { rafPending = false; paint(); });
+}
+function paint() {
   world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
   const inv = 1 / s;
   ptEls.forEach(el => { el.style.transform = 'scale(' + inv + ')'; });
@@ -223,11 +225,6 @@ function openCard(name, note) {
   const cr = document.getElementById('ccredit');
   if (ph) { img.src = ph[0]; img.style.display = 'block'; cr.textContent = ph[1]; cr.style.display = 'block'; }
   else { img.style.display = 'none'; img.removeAttribute('src'); cr.style.display = 'none'; }
-  const det = document.getElementById('cdetail');
-  if (name.includes('佩尼达') || ['精灵坠崖','钻石海滩 · Atuh','水晶湾','破碎海滩 · 天使水潭','Manta Bay','Gamat Bay','Toyapakeh 码头','Banjar Nyuh 码头','树屋 · 千岛观景台','佩古扬甘瀑布','洞穴神庙'].includes(name)) {
-    det.style.display = ''; det.href = 'penida.html'; det.textContent = '佩尼达详细图';
-    document.getElementById('crow').style.display = 'flex';
-  } else { det.style.display = 'none'; document.getElementById('crow').style.display = 'none'; }
   card.classList.add('open');
   const lift = (card.offsetHeight + 24) + 'px';
   document.getElementById('zoom').style.bottom = lift;
