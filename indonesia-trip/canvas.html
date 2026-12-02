@@ -73,7 +73,7 @@
   <h3 id="ct"></h3>
   <p id="cp"></p>
   <div class="row" id="crow" style="display:none">
-    <a class="btn ghost" id="cdetail" target="_blank" rel="noopener" style="display:none">详细图</a>
+    <a class="btn ghost" id="cdetail" rel="noopener" style="display:none">详细图</a>
   </div>
   <div class="credit" id="ccredit"></div>
 </div>
@@ -147,13 +147,20 @@ PTS.forEach(([lng, lat, name, note, color, major, side, lp]) => {
 const ptEls = [...document.querySelectorAll('.pt')];
 const labelEls = [...world.querySelectorAll('[data-label]')];
 
-let s = 0.1, tx = 0, ty = 0;
+let s = 0.1, tx = 0, ty = 0, curCard = null, saveTimer = 0;
+function saveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { sessionStorage.setItem('canvasView', JSON.stringify({ s, tx, ty, card: curCard, t: Date.now() })); } catch (e) {}
+  }, 200);
+}
 function render() {
   world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
   const inv = 1 / s;
   ptEls.forEach(el => { el.style.transform = 'scale(' + inv + ')'; });
   labelEls.forEach(el => { el.style.transform = 'scale(' + inv + ')'; el.style.fontSize = '15px'; el.style.transformOrigin = '0 0'; });
   world.dataset.level = s < 0.22 ? 'far' : (s < 0.6 ? 'mid' : 'near');
+  saveState();
 }
 function fit() {
   const vw = view.clientWidth, vh = view.clientHeight;
@@ -208,6 +215,7 @@ view.addEventListener('dblclick', e => { if (!e.target.closest('.pt')) zoomAt(e.
 // 卡片
 const card = document.getElementById('card');
 function openCard(name, note) {
+  curCard = name; saveState();
   document.getElementById('ct').textContent = name;
   document.getElementById('cp').textContent = note;
   const ph = PHOTOS[name];
@@ -226,6 +234,7 @@ function openCard(name, note) {
   document.getElementById('legend').style.bottom = lift;
 }
 function closeCard() {
+  curCard = null; saveState();
   card.classList.remove('open');
   document.getElementById('zoom').style.bottom = '12px';
   document.getElementById('legend').style.bottom = '12px';
@@ -235,7 +244,20 @@ document.getElementById('zin').onclick = () => zoomAt(view.clientWidth/2, view.c
 document.getElementById('zout').onclick = () => zoomAt(view.clientWidth/2, view.clientHeight/2, 0.69);
 document.getElementById('zfit').onclick = fit;
 window.addEventListener('resize', render);
-fit();
+(function init() {
+  let restored = false;
+  try {
+    const v = JSON.parse(sessionStorage.getItem('canvasView') || 'null');
+    if (v && Date.now() - v.t < 30 * 60 * 1000) {
+      s = v.s; tx = v.tx; ty = v.ty; render(); restored = true;
+      if (v.card) {
+        const pt = PTS.find(p => p[2] === v.card);
+        if (pt) openCard(pt[2], pt[3]);
+      }
+    }
+  } catch (e) {}
+  if (!restored) fit();
+})();
 </script>
 </body>
 </html>
