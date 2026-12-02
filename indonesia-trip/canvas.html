@@ -49,6 +49,8 @@
                 padding: 9px 0; border-radius: 10px; background: #2563eb; color: #fff; }
   #card a.btn.ghost { background: #eef2f7; color: #2563eb; }
   #card .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 18px; color: #999; cursor: pointer; padding: 4px; }
+  #card img.ph { width: 100%; height: 190px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; display: none; }
+  #card .credit { font-size: 10px; color: #9aa7b1; margin-top: 8px; display: none; }
 </style>
 </head>
 <body>
@@ -67,12 +69,13 @@
 
 <div id="card">
   <button class="x" id="cx">✕</button>
+  <img class="ph" id="cimg" alt="">
   <h3 id="ct"></h3>
   <p id="cp"></p>
-  <div class="row">
-    <a class="btn" id="cphoto" target="_blank" rel="noopener">看照片</a>
+  <div class="row" id="crow" style="display:none">
     <a class="btn ghost" id="cdetail" target="_blank" rel="noopener" style="display:none">详细图</a>
   </div>
+  <div class="credit" id="ccredit"></div>
 </div>
 
 <script>
@@ -122,7 +125,16 @@ const PTS = [
   [115.5780,-8.7780,'钻石海滩 · Atuh','佩尼达东线 · 两处挨着','orange',0,'l'],
   [115.5878,-8.7789,'树屋 · 千岛观景台','东线 · 拍照点','orange',0],
 ];
-const gmap = q => 'https://www.google.com/maps/search/' + encodeURIComponent(q + ' Bali');
+const PHOTOS = {
+  '仓谷': ['photos/canggu.jpg', '照片：Cassie Gallegos / Unsplash'],
+  '乌布': ['photos/ubud.jpg', '照片：Vyacheslav Argenberg / Wikimedia Commons（CC BY 4.0）'],
+  '贾提卢维梯田': ['photos/jatiluwih.jpg', '照片：Imacim / Wikimedia Commons（CC BY-SA 4.0）'],
+  '阿迈德': ['photos/amed.jpg', '照片：Wawansatriawan bali / Wikimedia Commons（CC BY-SA 4.0）'],
+  '精灵坠崖': ['photos/kelingking.jpg', '照片：Chainwit / Wikimedia Commons（CC BY 4.0）'],
+  '钻石海滩 · Atuh': ['photos/diamond.jpg', '照片：Stryn / Wikimedia Commons（CC BY-SA 4.0）'],
+  '破碎海滩 · 天使水潭': ['photos/broken.jpg', '照片：Aaron Rentfrew / Wikimedia Commons（CC BY-SA 4.0）'],
+  '水晶湾': ['photos/crystal.jpg', '照片：Magul / Wikimedia Commons（CC BY-SA 4.0）'],
+};
 PTS.forEach(([lng, lat, name, note, color, major, side, lp]) => {
   const el = document.createElement('div');
   el.className = 'pt c-' + color + (major ? ' major' : '') + (side === 'l' ? ' ll' : '');
@@ -198,11 +210,16 @@ const card = document.getElementById('card');
 function openCard(name, note) {
   document.getElementById('ct').textContent = name;
   document.getElementById('cp').textContent = note;
-  document.getElementById('cphoto').href = gmap(name);
+  const ph = PHOTOS[name];
+  const img = document.getElementById('cimg');
+  const cr = document.getElementById('ccredit');
+  if (ph) { img.src = ph[0]; img.style.display = 'block'; cr.textContent = ph[1]; cr.style.display = 'block'; }
+  else { img.style.display = 'none'; img.removeAttribute('src'); cr.style.display = 'none'; }
   const det = document.getElementById('cdetail');
   if (name.includes('佩尼达') || ['精灵坠崖','钻石海滩 · Atuh','水晶湾','破碎海滩 · 天使水潭','Manta Bay','Gamat Bay','Toyapakeh 码头','Banjar Nyuh 码头','树屋 · 千岛观景台','佩古扬甘瀑布','洞穴神庙'].includes(name)) {
     det.style.display = ''; det.href = 'penida.html'; det.textContent = '佩尼达详细图';
-  } else { det.style.display = 'none'; }
+    document.getElementById('crow').style.display = 'flex';
+  } else { det.style.display = 'none'; document.getElementById('crow').style.display = 'none'; }
   card.classList.add('open');
   const lift = (card.offsetHeight + 24) + 'px';
   document.getElementById('zoom').style.bottom = lift;
