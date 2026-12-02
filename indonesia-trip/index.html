@@ -126,8 +126,8 @@ const PTS = [
   {lng:115.1670,lat:-8.7482,n:'机场',d:'2/7 中午落地 · 2/12 15:30 飞雅加达；到仓谷约 40 分钟车',c:'blue',major:1,tag:'已定',tagok:1},
   {lng:115.1385,lat:-8.6478,n:'仓谷',d:'第一晚 · 已定；周日去 La Brisa 集市（10:00–16:00），傍晚看日落吃晚饭',c:'blue',major:1,tag:'已定',tagok:1,img:'photos/canggu.jpg',credit:'照片：Cassie Gallegos / Unsplash'},
   {lng:115.2628,lat:-8.6723,n:'沙努尔码头',d:'坐快船去佩尼达，约 40–45 分钟',c:'blue',major:0,tag:'已定',tagok:1},
-  {lng:115.2625,lat:-8.5069,n:'乌布',d:'候选住宿区：雨林、文化，雨天有烹饪课兜底',c:'blue',major:1,tag:'候选',img:'photos/ubud.jpg',credit:'照片：Vyacheslav Argenberg / Wikimedia Commons（CC BY 4.0）',post:UBUD_POST},
-  {lng:115.4722,lat:-8.7517,n:'精灵坠崖',d:'佩尼达西线 · 只看崖顶，不下海滩；下午 3 点后去人少',c:'blue',major:1,tag:'候选',img:'photos/kelingking.jpg',credit:'照片：Chainwit / Wikimedia Commons（CC BY 4.0）',post:PENIDA_POST},
+  {lng:115.2625,lat:-8.5069,n:'乌布',d:'候选住宿区：雨林、文化，雨天有烹饪课兜底',c:'blue',major:1,tag:'候选',img:'photos/ubud.jpg',credit:'照片：Vyacheslav Argenberg / Wikimedia Commons（CC BY 4.0）',posts:[UBUD_POST]},
+  {lng:115.4722,lat:-8.7517,n:'精灵坠崖',d:'佩尼达西线 · 只看崖顶，不下海滩；下午 3 点后去人少',c:'blue',major:1,tag:'候选',img:'photos/kelingking.jpg',credit:'照片：Chainwit / Wikimedia Commons（CC BY 4.0）',posts:[PENIDA_POST]},
   {lng:115.1317,lat:-8.3703,n:'贾提卢维梯田',d:'新候选 · 世界遗产梯田，2 月最绿，没有网红秋千',c:'gray',major:0,tag:'新候选',img:'photos/jatiluwih.jpg',credit:'照片：Imacim / Wikimedia Commons（CC BY-SA 4.0）'},
   {lng:115.3597,lat:-8.4226,n:'彭里普兰村',d:'新候选 · 真有人住的传统村，平地好走，适合带孩子',c:'gray',major:0,tag:'新候选'},
   {lng:115.4414,lat:-8.4731,n:'西德门',d:'新候选 · 阿贡火山下的梯田山谷，人少',c:'gray',major:0,tag:'新候选'},
@@ -135,13 +135,13 @@ const PTS = [
   {lng:115.6878,lat:-8.3431,n:'阿迈德',d:'新候选 · 东海岸雨影区，岸边就能浮潜看沉船',c:'gray',major:0,side:'l',tag:'新候选',img:'photos/amed.jpg',credit:'照片：Wawansatriawan bali / Wikimedia Commons（CC BY-SA 4.0）'},
   {lng:115.4833,lat:-8.6833,n:'Toyapakeh 码头',d:'上岛落点之一',c:'purple',major:0,side:'l',tag:'佩尼达'},
   {lng:115.5186,lat:-8.6853,n:'Banjar Nyuh 码头',d:'上岛落点，离西线近',c:'purple',major:0,tag:'佩尼达'},
-  {lng:115.4667,lat:-8.7083,n:'Gamat Bay',d:'浮潜点',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',post:PENIDA_POST},
-  {lng:115.4597,lat:-8.7156,n:'水晶湾',d:'西线 · 浮潜 + 看日落',c:'blue',major:0,side:'l',tag:'候选',img:'photos/crystal.jpg',credit:'照片：Magul / Wikimedia Commons（CC BY-SA 4.0）',post:PENIDA_POST},
-  {lng:115.4505,lat:-8.7297,n:'破碎海滩 · 天使水潭',d:'西线 · 两处挨着，只能看不能下水',c:'blue',major:0,tag:'候选',img:'photos/broken.jpg',credit:'照片：Aaron Rentfrew / Wikimedia Commons（CC BY-SA 4.0）',post:PENIDA_POST},
-  {lng:115.4583,lat:-8.7458,n:'Manta Bay',d:'浮潜 · 看蝠鲼（浪大就去不了）',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',post:PENIDA_POST},
+  {lng:115.4667,lat:-8.7083,n:'Gamat Bay',d:'浮潜点',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',posts:[PENIDA_POST]},
+  {lng:115.4597,lat:-8.7156,n:'水晶湾',d:'西线 · 浮潜 + 看日落',c:'blue',major:0,side:'l',tag:'候选',img:'photos/crystal.jpg',credit:'照片：Magul / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
+  {lng:115.4505,lat:-8.7297,n:'破碎海滩 · 天使水潭',d:'西线 · 两处挨着，只能看不能下水',c:'blue',major:0,tag:'候选',img:'photos/broken.jpg',credit:'照片：Aaron Rentfrew / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
+  {lng:115.4583,lat:-8.7458,n:'Manta Bay',d:'浮潜 · 看蝠鲼（浪大就去不了）',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',posts:[PENIDA_POST]},
   {lng:115.5194,lat:-8.7619,n:'佩古扬甘瀑布',d:'其他景点 · 台阶多',c:'gray',major:0,side:'r',lp:'low',tag:'佩尼达'},
   {lng:115.5886,lat:-8.7208,n:'洞穴神庙',d:'其他景点 · Goa Giri Putri',c:'gray',major:0,tag:'佩尼达'},
-  {lng:115.5780,lat:-8.7780,n:'钻石海滩 · Atuh',d:'佩尼达东线 · 两处挨着',c:'orange',major:0,side:'l',tag:'候选',img:'photos/diamond.jpg',credit:'照片：Stryn / Wikimedia Commons（CC BY-SA 4.0）',post:PENIDA_POST},
+  {lng:115.5780,lat:-8.7780,n:'钻石海滩 · Atuh',d:'佩尼达东线 · 两处挨着',c:'orange',major:0,side:'l',tag:'候选',img:'photos/diamond.jpg',credit:'照片：Stryn / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
   {lng:115.5878,lat:-8.7789,n:'树屋 · 千岛观景台',d:'东线 · 拍照点',c:'orange',major:0,tag:'佩尼达'}
 ];
 const ptEls = [];
@@ -161,7 +161,11 @@ const ARTS = [
   {t:'布罗莫 · 白日自由行拆解', d:'不看日出、白天玩的逆向行程与成本模型', url:'https://www.xiaohongshu.com/explore/6aedeb4100000000090213fe'},
   {t:'泗水 · 半日 Citywalk 研报', d:'泗水市区半天怎么逛：殖民遗产与南洋烟火', url:'https://www.xiaohongshu.com/explore/6ad02571000000000a020662'},
   {t:'泗水 · Traveloka 租车避坑', d:'租车平台实操、费用结构（视频笔记）', url:'https://www.xiaohongshu.com/explore/68cd1dfd000000001202fef0'},
-  {t:'乌鲁瓦图 · 悬崖与海滩', d:'Single Fin 悬崖俱乐部与 Blue Point 海滩（巴厘岛）', url:'https://www.xiaohongshu.com/explore/69eb81d30000000022024d05'}
+  {t:'乌鲁瓦图 · 悬崖与海滩', d:'Single Fin 悬崖俱乐部与 Blue Point 海滩（巴厘岛）', url:'https://www.xiaohongshu.com/explore/69eb81d30000000022024d05'},
+  {t:'布罗莫 · 自驾全攻略（懒人路线）', d:'从泗水机场落地到山脚酒店的懒人路线拆解', url:'https://www.xiaohongshu.com/explore/6afa4ce70000000009022435'},
+  {t:'布罗莫 · 深度游玩研报', d:'路线拆解、交通成本与避坑指南', url:'https://www.xiaohongshu.com/explore/6a6b78900000000033033031'},
+  {t:'布罗莫 · 深度自驾与观景', d:'泗水机场到 King Kong Hill 的雨季实战复盘', url:'https://www.xiaohongshu.com/explore/6998710c000000002800a662'},
+  {t:'布罗莫 · 安全事件复盘', d:'吉普车遭摩托车队逼停、强制消费的实地调研（安全提醒）', url:'https://www.xiaohongshu.com/explore/68e139740000000007002eae'}
 ];
 
 let s = 0.1, tx = 0, ty = 0, rafPending = false;
@@ -236,7 +240,7 @@ const panel = document.getElementById('panel');
 function bannerHTML(p) {
   let h = '';
   if (p.img) h += '<a class="banner" href="' + p.img + '"><img src="' + p.img + '" alt=""><div class="cap"><b>景点照片 · 点开看大图</b><span>' + p.credit + '</span></div></a>';
-  if (p.post) h += '<a class="banner post" href="' + p.post.url + '"><div class="cap"><div class="ic">小红书</div><div><b>' + p.post.t + '</b><span>点开看博主原文和实拍图（国内可打开）</span></div></div></a>';
+  if (p.posts) p.posts.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '"><div class="cap"><div class="ic">小红书</div><div><b>' + po.t + '</b><span>点开看博主原文和实拍图（国内可打开）</span></div></div></a>'; });
   h += '<div class="banner note"><b>说明</b><p>' + p.d + '</p></div>';
   return h;
 }
