@@ -21,13 +21,7 @@
   .isle-label { position: absolute; color: #7c8a6d; white-space: nowrap; }
   .pt { position: absolute; transform-origin: 0 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .pt .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
-  .pt .lb { position: absolute; left: 13px; top: -9px; white-space: nowrap; font-size: 13px; font-weight: 600; color: #222; text-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 -1px 0 #fff; }
-  .pt .lb small { display: block; font-size: 10.5px; font-weight: 400; color: #666; }
-  .pt.ll .lb { left: auto; right: 13px; text-align: right; }
   .pt.sel .dot { box-shadow: 0 0 0 5px rgba(37,99,235,.35), 0 1px 5px rgba(0,0,0,.35); }
-  #world[data-level="far"] .pt:not(.major) .lb { display: none; }
-  #world[data-level="mid"] .pt[data-lp="low"] .lb { display: none; }
-  #world[data-level="far"] .pt .lb small, #world[data-level="mid"] .pt .lb small { display: none; }
   .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
   .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
   .c-orange .dot { background: #d97706; }
@@ -93,7 +87,6 @@
 
 <div id="chips">
   <div class="chipsrow" id="placeChips"></div>
-  <div class="chipsrow" id="artChips" style="margin-top:7px"></div>
 </div>
 
 <div id="panel"></div>
@@ -169,26 +162,20 @@ PTS.forEach(function(p) {
   el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '');
   if (p.lp) el.dataset.lp = p.lp;
   el.style.left = PX(p.lng) + 'px'; el.style.top = PY(p.lat) + 'px';
-  el.innerHTML = '<div class="dot"></div><div class="lb">' + p.n + '<small>' + p.d.split('；')[0] + '</small></div>';
+  el.innerHTML = '<div class="dot"></div>';
   el.dataset.name = p.n;
   world.appendChild(el); ptEls.push(el); p.el = el;
 });
 const labelEls = [...world.querySelectorAll('[data-label]')];
 
-const ARTS = [
-  {t:'布罗莫 · 双火山自驾复盘', d:'泗水—布罗莫看日落错峰，自驾路线与避坑', url:'https://www.xiaohongshu.com/explore/6a2e0814000000001700aa98'},
-  {t:'布罗莫 · 白日自由行拆解', d:'不看日出、白天玩的逆向行程与成本模型', url:'https://www.xiaohongshu.com/explore/6aedeb4100000000090213fe'},
-  {t:'泗水 · 半日 Citywalk 研报', d:'泗水市区半天怎么逛：殖民遗产与南洋烟火', url:'https://www.xiaohongshu.com/explore/6ad02571000000000a020662'},
-  {t:'泗水 · Traveloka 租车避坑', d:'租车平台实操、费用结构（视频笔记）', url:'https://www.xiaohongshu.com/explore/68cd1dfd000000001202fef0'},
-  {t:'乌鲁瓦图 · 悬崖与海滩', d:'Single Fin 悬崖俱乐部与 Blue Point 海滩（巴厘岛）', url:'https://www.xiaohongshu.com/explore/69eb81d30000000022024d05'},
-  {t:'布罗莫 · 自驾全攻略（懒人路线）', d:'从泗水机场落地到山脚酒店的懒人路线拆解', url:'https://www.xiaohongshu.com/explore/6afa4ce70000000009022435'},
-  {t:'布罗莫 · 深度游玩研报', d:'路线拆解、交通成本与避坑指南', url:'https://www.xiaohongshu.com/explore/6a6b78900000000033033031'},
-  {t:'布罗莫 · 深度自驾与观景', d:'泗水机场到 King Kong Hill 的雨季实战复盘', url:'https://www.xiaohongshu.com/explore/6998710c000000002800a662'},
-  {t:'布罗莫 · 安全事件复盘', d:'吉普车遭摩托车队逼停、强制消费的实地调研（安全提醒）', url:'https://www.xiaohongshu.com/explore/68e139740000000007002eae'}
-];
-
 let s = 0.1, tx = 0, ty = 0, rafPending = false;
+function clampPan() {
+  const vw = view.clientWidth, vh = view.clientHeight, m = 80;
+  tx = Math.min(vw - m, Math.max(m - 9000 * s, tx));
+  ty = Math.min(vh - m, Math.max(m - 6000 * s, ty));
+}
 function paint() {
+  clampPan();
   world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
   const inv = 1 / s;
   ptEls.forEach(function(el){ el.style.transform = 'scale(' + inv + ')'; });
@@ -211,7 +198,7 @@ function fit(anim) {
   if (anim) setTimeout(function(){ world.classList.remove('anim'); }, 500);
 }
 function zoomAt(cx, cy, f) {
-  const ns = Math.min(2.2, Math.max(0.05, s * f));
+  const ns = Math.min(8, Math.max(0.05, s * f));
   const k = ns / s;
   tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns; render();
 }
@@ -289,15 +276,6 @@ function unfocus() {
   ptEls.forEach(function(el){ el.classList.remove('sel'); });
   setTimeout(function(){ fit(true); }, 60);
 }
-function openArt(a) {
-  document.body.classList.remove('focus');
-  document.body.classList.add('art');
-  panel.className = 'art';
-  panel.innerHTML = '<div class="head"><h2 style="font-size:15.5px">' + a.t + '</h2><button class="x" id="px">✕</button></div>' +
-    '<a class="banner post" href="' + a.url + '"><div class="cap"><div class="ic">小红书</div><div><b>打开小红书原帖</b><span>看博主原文和实拍图（国内可打开）</span></div></div></a>' +
-    '<div class="banner note"><b>这篇讲什么</b><p>' + a.d + '</p></div>';
-  document.getElementById('px').onclick = unfocus;
-}
 const pc = document.getElementById('placeChips');
 pc.innerHTML = '<span class="lab">地点</span>';
 const allBtn = document.createElement('button');
@@ -305,18 +283,11 @@ allBtn.className = 'chipbtn'; allBtn.textContent = '全图';
 allBtn.onclick = unfocus;
 pc.appendChild(allBtn);
 PTS.forEach(function(p){
+  if (p.tag === '酒店候选' || p.tag === '已排除') return;
   const b = document.createElement('button');
   b.className = 'chipbtn'; b.textContent = p.n;
   b.onclick = function(){ focusPlace(p); };
   pc.appendChild(b);
-});
-const ac = document.getElementById('artChips');
-ac.innerHTML = '<span class="lab">原文</span>';
-ARTS.forEach(function(a){
-  const b = document.createElement('button');
-  b.className = 'chipbtn art'; b.textContent = a.t;
-  b.onclick = function(){ openArt(a); };
-  ac.appendChild(b);
 });
 window.addEventListener('resize', function(){ if (!document.body.classList.contains('focus')) fit(false); });
 fit(false);
