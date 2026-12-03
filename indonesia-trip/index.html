@@ -250,6 +250,7 @@ const panel = document.getElementById('panel');
 function bannerHTML(p) {
   let h = '';
   if (p.img) h += '<a class="banner" href="' + (p.full || p.img) + '"><img src="' + p.img + '" alt=""' + (p.imgtop ? ' style="object-position:top"' : '') + '><div class="cap"><b>' + (p.cap || '景点照片 · 点开看大图') + '</b><span>' + p.credit + '</span></div></a>';
+  if (p.links) p.links.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '" target="_blank" rel="noopener"><div class="cap"><div class="ic">网站</div><div><b>' + po.t + '</b><span>点开看酒店网站 · 对比房型和价格</span></div></div></a>'; });
   if (p.posts) p.posts.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '"><div class="cap"><div class="ic">小红书</div><div><b>' + po.t + '</b><span>点开看博主原文和实拍图（国内可打开）</span></div></div></a>'; });
   h += '<div class="banner note"><b>说明</b><p>' + p.d + '</p></div>';
   return h;
