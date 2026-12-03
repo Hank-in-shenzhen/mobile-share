@@ -18,12 +18,15 @@
   svg.land { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   .sea-label { position: absolute; color: #8fa6b5; letter-spacing: .35em; white-space: nowrap; font-size: 15px; transform: translate(-50%,-50%); pointer-events: none; }
   .isle-label { position: absolute; color: #7c8a6d; white-space: nowrap; font-size: 15px; transform: translate(-50%,-50%); pointer-events: none; }
-  .pt { position: absolute; transform-origin: 0 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pt { position: absolute; transform-origin: 0 0; cursor: pointer; -webkit-tap-highlight-color: transparent; z-index: 1; }
+  .pt.place { z-index: 3; }
+  .pt.sel { z-index: 5; }
   .pt .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
   .pt.sel .dot { box-shadow: 0 0 0 5px rgba(37,99,235,.35), 0 1px 5px rgba(0,0,0,.35); }
   .pt .nm { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: #22303d; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 4px #fff, 0 1px 2px #fff; }
   .pt.ll .nm { left: auto; right: 11px; }
   .pt.low .nm { left: 50%; right: auto; top: 11px; transform: translateX(-50%); }
+  .pt.high .nm { left: 50%; right: auto; top: auto; bottom: 30px; transform: translateX(-50%); }
   .pt.sel .nm { color: #2563eb; }
   .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
   .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
@@ -198,7 +201,7 @@ window.rankMode = function(btn, placeName, mode) {
 };
 const PTS = [
   {lng:115.1670,lat:-8.7482,n:'机场',d:'2/7 中午落地 · 2/12 15:30 飞雅加达；到仓谷约 40 分钟车',c:'blue',major:1,tag:'已定',tagok:1},
-  {lng:115.1385,lat:-8.6478,n:'仓谷',d:'第一晚 · 已定；周日去 La Brisa 集市（10:00–16:00），傍晚看日落吃晚饭 · 本区酒店排名在下面（艾迪尔别墅、Bajalo 仅成人，已排除）',hotels:['Sloth 酒店','FRii 酒店','AmantraNa 酒店','Eastin 度假村','拉玛村旅馆','Samada 酒店','Omorich 酒店','Berawa Nest 酒店'],c:'blue',major:1,tag:'已定',tagok:1,img:'photos/canggu.jpg',credit:'照片：Cassie Gallegos / Unsplash'},
+  {lng:115.1385,lat:-8.6478,n:'仓谷',lp:'high',d:'第一晚 · 已定；周日去 La Brisa 集市（10:00–16:00），傍晚看日落吃晚饭 · 本区酒店排名在下面（艾迪尔别墅、Bajalo 仅成人，已排除）',hotels:['Sloth 酒店','FRii 酒店','AmantraNa 酒店','Eastin 度假村','拉玛村旅馆','Samada 酒店','Omorich 酒店','Berawa Nest 酒店'],c:'blue',major:1,tag:'已定',tagok:1,img:'photos/canggu.jpg',credit:'照片：Cassie Gallegos / Unsplash'},
   {lng:115.1424,lat:-8.6611,n:'Berawa Nest 酒店',d:'【仓古第8位】复核后降级 · 全部房型只有1张特大床、上限2人 · 截图评分4.9查无出处：Google 4.4（58条）、Trip 7.4/10 · 反复差评：臭虫、霉味、隔壁施工 · Jl. Tegal Sari No.53 · 去 La Brisa：道路约3.2公里，摩托约10–15分钟、汽车约15–25分钟（周日估算）',links:[{t:'运营方页面',url:'https://whitespacehospitality.com/stays/berawa-nest'},{t:'Trip.com 订房页',url:'https://www.trip.com/hotels/bali-hotel-detail-81424376/berawa-nest-canggu/'}],c:'red',major:0,tag:'酒店候选',img:'photos/hotel-berawa-cover.webp',full:'photos/hotel-berawa.webp',credit:'截图存档：订房平台房屋详情页（2026-12-04，存于参考文件夹）',cap:'酒店照片 · 点开看完整截图',imgtop:1},
   {lng:115.1318,lat:-8.6479,n:'Sloth 酒店',d:'【仓古第1位】复核后首选 · 除48㎡开间外还有四人房（上下铺+2单人床）和115㎡双卧家庭别墅（私人泳池）· Booking 8.6/10（约200条）· 毛病：隔音差、浴室偶有异味 · Jl. Pantai Batu Mejan No.90A · 去 La Brisa：同一条街约1.2公里，步行约15分钟、摩托3–5分钟、汽车5–8分钟',links:[{t:'官网（可直订）',url:'https://theslothbali.com/'},{t:'Trip.com 订房页',url:'https://www.trip.com/hotels/bali-hotel-detail-47185956/the-sloth-bali/'}],c:'red',major:0,tag:'酒店候选',img:'photos/hotel-sloth-cover.webp',full:'photos/hotel-sloth.webp',credit:'截图存档：订房平台房屋详情页（2026-12-04，存于参考文件夹）',cap:'酒店照片 · 点开看完整截图',imgtop:1},
   {lng:115.1473,lat:-8.6439,n:'艾迪尔别墅',d:'【仓古 · 已排除】复核发现：Trip.com、Airpaz、Booking系多源写明不接待儿童 / 仅成人，带11岁儿子住不了 · 评分虽好但样本极小（Google仅12条）· Jl. Abasan Gg. Belimbing No.90 · 去 La Brisa：道路约3.8公里，摩托约12–18分钟、汽车约20–30分钟（周日估算）',links:[{t:'Trip.com 订房页',url:'https://sg.trip.com/hotels/bali-hotel-detail-97714607/idyll-house-bali/'},{t:'Traveloka 订房页',url:'https://www.traveloka.com/id-id/hotel/indonesia/idyll-house-9000001071666'}],c:'gray',major:0,side:'l',tag:'已排除',img:'photos/hotel-idyll-cover.webp',full:'photos/hotel-idyll.webp',credit:'截图存档：订房平台房屋详情页（2026-12-04，存于参考文件夹）',cap:'酒店照片 · 点开看完整截图',imgtop:1},
@@ -238,11 +241,11 @@ const PTS = [
 const ptEls = [];
 PTS.forEach(function(p) {
   const el = document.createElement('div');
-  el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '');
+  el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '') + ((p.tag === '酒店候选' || p.tag === '已排除') ? ' hotel' : ' place');
   if (p.lp) el.dataset.lp = p.lp;
   el.style.left = PX(p.lng) + 'px'; el.style.top = PY(p.lat) + 'px';
   el.innerHTML = '<div class="dot"></div><div class="nm">' + p.n + '</div>';
-  if (p.lp) el.classList.add('low');
+  if (p.lp === 'high') el.classList.add('high'); else if (p.lp) el.classList.add('low');
   el.dataset.name = p.n;
   world.appendChild(el); ptEls.push(el); p.el = el;
 });
