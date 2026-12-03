@@ -31,6 +31,7 @@
   .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
   .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
   .c-orange .dot { background: #d97706; }
+  .c-red .dot { background: #e11d48; }
   .chip { position: fixed; z-index: 10; background: rgba(255,255,255,.94); border: 1px solid #dde3e8; border-radius: 12px; box-shadow: 0 2px 10px rgba(20,40,60,.10); }
   #title { left: 12px; top: 12px; padding: 9px 13px; max-width: 74vw; }
   #title b { font-size: 14.5px; }
@@ -81,7 +82,8 @@
 <div class="chip" id="title"><b>巴厘岛 · 行程图</b><span>点下方地名：图缩到一侧，右边看照片和原文</span></div>
 <div class="chip" id="legend">
   <i style="background:#2563eb"></i>已定 / 西线&ensp;<i style="background:#9b59d0"></i>佩尼达 / 码头<br>
-  <i style="background:#0e9594"></i>浮潜点&ensp;<i style="background:#d97706"></i>佩尼达东线&ensp;<i style="background:#8a8a8a"></i>新候选 / 其他
+  <i style="background:#0e9594"></i>浮潜点&ensp;<i style="background:#d97706"></i>佩尼达东线&ensp;<i style="background:#8a8a8a"></i>新候选 / 其他<br>
+  <i style="background:#e11d48"></i>酒店候选（仓古 · 第一晚）
 </div>
 <div class="chip" id="zoom">
   <button id="zin" aria-label="放大">＋</button>
@@ -125,6 +127,12 @@ const UBUD_POST = { url: 'https://www.xiaohongshu.com/explore/6adc7a130000000033
 const PTS = [
   {lng:115.1670,lat:-8.7482,n:'机场',d:'2/7 中午落地 · 2/12 15:30 飞雅加达；到仓谷约 40 分钟车',c:'blue',major:1,tag:'已定',tagok:1},
   {lng:115.1385,lat:-8.6478,n:'仓谷',d:'第一晚 · 已定；周日去 La Brisa 集市（10:00–16:00），傍晚看日落吃晚饭',c:'blue',major:1,tag:'已定',tagok:1,img:'photos/canggu.jpg',credit:'照片：Cassie Gallegos / Unsplash'},
+  {lng:115.1424,lat:-8.6611,n:'Berawa Nest 酒店',d:'酒店候选 · 复核后降级 · 全部房型只有1张特大床、上限2人 · 截图评分4.9查无出处：Google 4.4（58条）、Trip 7.4/10 · 反复差评：臭虫、霉味、隔壁施工 · Jl. Tegal Sari No.53，离 Finns 近是它唯一优势',c:'red',major:0,tag:'酒店候选'},
+  {lng:115.1318,lat:-8.6479,n:'Sloth 酒店',d:'酒店候选 · 复核后首选（排名1）· 除48㎡开间外还有四人房（上下铺+2单人床）和115㎡双卧家庭别墅（私人泳池）· Booking 8.6/10（约200条）· 毛病：隔音差、浴室偶有异味 · Jl. Pantai Batu Mejan No.90A',c:'red',major:0,tag:'酒店候选'},
+  {lng:115.1473,lat:-8.6439,n:'艾迪尔别墅',d:'已排除 · 复核发现：Trip.com、Airpaz、Booking系多源写明不接待儿童 / 仅成人，带11岁儿子住不了 · 评分虽好但样本极小（Google仅12条）· Jl. Abasan Gg. Belimbing No.90',c:'gray',major:0,side:'l',tag:'已排除'},
+  {lng:115.1484,lat:-8.6434,n:'Omorich 酒店',d:'酒店候选 · 排名3 · 只有一种房型：豪华双人房 30㎡、特大床、房内小厨房 · Booking 8.6/10（134条）、Agoda 8.8 · 短板：进店最后600米路烂、卫生口碑两极 · 订前要确认这间房接不接受1大1小入住（各平台说法不一，未核实）· Jl. Abasan No.70',c:'red',major:0,tag:'酒店候选'},
+  {lng:115.1475,lat:-8.6360,n:'AmantraNa 酒店',d:'酒店候选 · 排名2 · 截图那间是最差的：另有43㎡有窗阳台房和32㎡泳池景套房，官网有入住前3天免费取消价 · 口碑实际很强：Google 4.8（399条）、Expedia 8.8 · 硬伤：有窗房型全是大床（双床房就是无窗那间）、位置偏北靠打车 · Jl. Raya Babakan Canggu No.7',c:'red',major:0,tag:'酒店候选'},
+  {lng:115.1450,lat:-8.6245,n:'Samada 酒店',d:'酒店候选 · 排名4 · 截图的混住床位只是最低档：另有50㎡一卧公寓和70–80㎡两卧别墅（睡4人）· Trip 8.5/10（75条）· 短板：位置在 Tumbak Bayuh 偏北外围、有一条地下层房间潮湿的差评、无早餐 · 坐标为大致位置',c:'red',major:0,side:'l',tag:'酒店候选'},
   {lng:115.2628,lat:-8.6723,n:'沙努尔码头',d:'坐快船去佩尼达，约 40–45 分钟',c:'blue',major:0,tag:'已定',tagok:1},
   {lng:115.2625,lat:-8.5069,n:'乌布',d:'候选住宿区：雨林、文化，雨天有烹饪课兜底',c:'blue',major:1,tag:'候选',img:'photos/ubud.jpg',credit:'照片：Vyacheslav Argenberg / Wikimedia Commons（CC BY 4.0）',posts:[UBUD_POST]},
   {lng:115.4722,lat:-8.7517,n:'精灵坠崖',d:'佩尼达西线 · 只看崖顶，不下海滩；下午 3 点后去人少',c:'blue',major:1,tag:'候选',img:'photos/kelingking.jpg',credit:'照片：Chainwit / Wikimedia Commons（CC BY 4.0）',posts:[PENIDA_POST]},
