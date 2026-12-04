@@ -97,6 +97,7 @@
     transform: scale(1.22);
     box-shadow: 0 0 0 6px rgba(24, 24, 27, .18), 0 4px 12px rgba(15, 23, 42, .38);
   }
+  .pt.lbl-hide:not(.active) .nm { display: none; }
   .pt.active .nm {
     display: block !important;
     color: #fff;
@@ -696,6 +697,52 @@ function paint() {
     L.el.style.left = (PX(L.lng) * s + tx) + 'px';
     L.el.style.top = (PY(L.lat) * s + ty) + 'px';
   });
+  resolveLabelCollisions();
+}
+function estLabelBox(p, sx, sy) {
+  const w = Math.max(28, p.n.length * 10.5 + 8);
+  const h = 16;
+  if (p.side === 'l') return [sx - 14 - w, sy - h / 2, sx - 12, sy + h / 2];
+  if (p.lp === 'high') return [sx - w / 2, sy - 16 - h, sx + w / 2, sy - 14];
+  if (p.lp) return [sx - w / 2, sy + 13, sx + w / 2, sy + 13 + h];
+  return [sx + 12, sy - h / 2, sx + 14 + w, sy + h / 2];
+}
+function boxesOverlap(a, b) {
+  return !(a[2] + 3 < b[0] || b[2] + 3 < a[0] || a[3] + 2 < b[1] || b[3] + 2 < a[1]);
+}
+function resolveLabelCollisions() {
+  const placed = [];
+  const ranked = PTS.slice().sort(function(a, b) {
+    const score = function(p) {
+      if (p.el.classList.contains('active')) return 100;
+      if (p.el.classList.contains('prev')) return 80;
+      if (p.el.classList.contains('inplan')) return p.major ? 60 : 50;
+      if (!isHotelPt(p)) return p.major ? 30 : 20;
+      return 10;
+    };
+    return score(b) - score(a);
+  });
+  ranked.forEach(function(p) {
+    const el = p.el;
+    if (el.classList.contains('bgpt') || el.classList.contains('tourhide')) {
+      el.classList.remove('lbl-hide');
+      return;
+    }
+    const sx = PX(p.lng) * s + tx;
+    const sy = PY(p.lat) * s + ty;
+    const box = estLabelBox(p, sx, sy);
+    if (el.classList.contains('active')) {
+      el.classList.remove('lbl-hide');
+      placed.push(box);
+      return;
+    }
+    let hit = false;
+    for (let i = 0; i < placed.length; i++) {
+      if (boxesOverlap(box, placed[i])) { hit = true; break; }
+    }
+    el.classList.toggle('lbl-hide', hit);
+    if (!hit) placed.push(box);
+  });
 }
 function flyTo(ns, ntx, nty, dur) {
   const s0 = s, x0 = tx, y0 = ty, t0 = performance.now();
@@ -817,7 +864,7 @@ function updateMapOverlays() {
 
   PTS.forEach(function(p) {
     const seqs = seqMap[p.n];
-    const inPlan = isPlan && (!!seqs || !!(planOf(p, curMode) && planOf(p, curMode).pd));
+    const inPlan = isPlan && !!seqs;
     p.el.classList.toggle('inplan', inPlan);
     p.el.classList.toggle('bgpt', isPlan && !inPlan && !isHotelPt(p));
     p.el.classList.toggle('tourhide', isPlan && !inPlan && isHotelPt(p));
@@ -912,7 +959,7 @@ function scrollCarouselTo(idx, smooth) {
   const card = carousel.children[idx];
   if (!card) return;
   syncLock = true;
-  const left = card.offsetLeft - (carousel.clientWidth - card.offsetWidth) / 2;
+  const left = idx * (card.offsetWidth + 10);
   carousel.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
   clearTimeout(scrollCarouselTo._t);
   scrollCarouselTo._t = setTimeout(function(){ syncLock = false; }, smooth ? 420 : 60);
