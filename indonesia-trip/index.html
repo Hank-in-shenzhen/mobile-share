@@ -222,6 +222,7 @@
   .stepBtn:active:not(:disabled) { background: #f1f5f9; }
 
   #carousel {
+    position: relative;
     pointer-events: auto;
     display: flex; gap: 10px;
     overflow-x: auto; overflow-y: hidden;
@@ -235,7 +236,10 @@
 
   .pcard {
     flex: 0 0 calc(100vw - 36px);
-    max-width: 420px;
+    width: calc(100vw - 36px);
+    max-width: calc(100vw - 36px);
+    min-width: 0;
+    overflow: hidden;
     scroll-snap-align: center;
     scroll-snap-stop: always;
     background: var(--surface);
@@ -382,7 +386,7 @@
   @media (min-width: 768px) {
     #dockMeta { max-width: 456px; margin: 0 auto; }
     #carousel { justify-content: flex-start; padding-inline: calc(50vw - 210px); scroll-padding-inline: calc(50vw - 210px); }
-    .pcard { flex: 0 0 420px; }
+    .pcard { flex: 0 0 420px; width: 420px; max-width: 420px; }
     #sheet {
       left: 16px; right: auto; width: 400px;
       top: 66px; bottom: 16px; height: auto;
@@ -959,10 +963,10 @@ function scrollCarouselTo(idx, smooth) {
   const card = carousel.children[idx];
   if (!card) return;
   syncLock = true;
-  const left = idx * (card.offsetWidth + 10);
+  const left = card.offsetLeft - (carousel.clientWidth - card.offsetWidth) / 2;
   carousel.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
   clearTimeout(scrollCarouselTo._t);
-  scrollCarouselTo._t = setTimeout(function(){ syncLock = false; }, smooth ? 420 : 60);
+  scrollCarouselTo._t = setTimeout(function(){ syncLock = false; }, smooth ? 680 : 60);
 }
 
 function selectIndex(idx, doScroll, doFrame) {
