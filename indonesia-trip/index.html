@@ -101,7 +101,10 @@
   <button id="zin" aria-label="放大">＋</button>
   <button id="zout" aria-label="缩小">－</button>
   <button id="zfit" class="fit">全景</button>
-  <button id="zplan" class="wide">行程</button>
+  <button class="wide planbtn" data-plan="A">Plan A</button>
+  <button class="wide planbtn" data-plan="B">Plan B</button>
+  <button class="wide planbtn" data-plan="C">Plan C</button>
+  <button class="wide planbtn" data-plan="D">Plan D</button>
   <button id="zregion" class="wide">泗水 →</button>
 </div>
 
@@ -211,57 +214,76 @@ window.rankMode = function(btn, placeName, mode) {
   sib.forEach(function(b){ b.classList.toggle('on', b === btn); });
 };
 const PTS = [
-  {lng:115.1670,lat:-8.7482,n:'机场',pd:'7日到 · 12日飞',plan:'行程 · 2月12日中午从金巴兰出发到这里，15:30 飞雅加达',d:'2/7 中午落地 · 2/12 15:30 飞雅加达；到仓谷约 40 分钟车',c:'blue',major:1,tag:'已定',tagok:1},
-  {lng:115.1385,lat:-8.6478,n:'仓谷',pd:'7日 · 第一晚',lp:'high',d:'第一晚 · 已定；周日去 La Brisa 集市（10:00–16:00），傍晚看日落吃晚饭 · 住宿已订 Sloth（下面这家），其余候选酒店已从地图撤下',hotels:['Sloth 酒店'],c:'blue',major:1,tag:'已定',tagok:1,img:'photos/canggu.jpg',credit:'照片：Cassie Gallegos / Unsplash'},
-    {lng:115.1318,lat:-8.6479,n:'Sloth 酒店',pd:'7日住',d:'【已订】经典四人房（单人床+上下铺）· 2月7日入住 1 晚 · 除48㎡开间外还有四人房（上下铺+2单人床）和115㎡双卧家庭别墅（私人泳池）· Booking 8.6/10（约200条）· 毛病：隔音差、浴室偶有异味 · Jl. Pantai Batu Mejan No.90A · 去 La Brisa：同一条街约1.2公里，步行约15分钟、摩托3–5分钟、汽车5–8分钟',links:[{t:'官网（可直订）',url:'https://theslothbali.com/'},{t:'Trip.com 订房页',url:'https://www.trip.com/hotels/bali-hotel-detail-47185956/the-sloth-bali/'}],c:'blue',major:0,tag:'已订',tagok:1,img:'photos/hotel-sloth-cover.webp',full:'photos/hotel-sloth.webp',credit:'截图存档：订房平台房屋详情页（2026-12-04，存于参考文件夹）',cap:'酒店照片 · 点开看完整截图',imgtop:1},
-          {lng:115.1256,lat:-8.6542,n:'La Brisa 酒吧',pd:'7日下午',d:'第一晚目的地 · Echo Beach 海滩俱乐部；周日集市 10:00–16:00 就在这里面，傍晚看日落吃晚饭 · 各酒店到这里的车程见各酒店点',c:'blue',major:0,tag:'已定',tagok:1},
-        {lng:115.49283,lat:-8.68785,n:'Semabu Hills 酒店',gap:'Plan B 备选池 · 这次暂不排；若启用再核房价',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'【佩尼达第1位】山坡上看海景+无边泳池 · Agoda 8.5（1,316条）、KAYAK 7.9（2,026条），Google 只有4.1 · 王牌是房型：约300㎡两卧家庭房（大床+2单人床，可住4人）、100㎡双床海景套房、100㎡大床套房· 有免费取消价，但要自己挑可退那档 · 参考价约¥520起（12月可退价，2月未核实）· 短板：不在路边，出门全靠车，离码头车程7–8分钟',c:'red',major:0,tag:'酒店候选',img:'https://semabuhills.com/images/overview/hero-1.jpg',credit:'照片：酒店官网',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://semabuhills.com/'},{t:'Trip.com 订房页',url:'https://us.trip.com/hotels/bali-hotel-detail-9230603/semabu-hills-hotel-nusa-penida/'}]},
-  {lng:115.4795,lat:-8.6885,n:'Adiwana Warnakali',side:'l',gap:'Plan B 备选池 · 这次暂不排；若启用再核房价',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'【佩尼达第2位】全店都是套房的悬崖精品度假村 · Tripadvisor 4.9（1,634条，佩尼达住宿第1）、trivago 9.3（2,672条）· 两卧私人泳池别墅182㎡（2张大床，可住4人）；海景套房64㎡；双床在56㎡房 · 有免费取消价，订时挑可退档 · 参考价约¥710起（12月，2月未核实），三家里最贵 · 短板：悬崖上楼梯多，离码头最远（车程约20分钟），坐标为大致位置',c:'red',major:0,tag:'酒店候选',img:'https://adiwanahotels.com/warnakali-resort-nusa-penida-bali/wp-content/uploads/2024/05/ambience-pool-1024x683.webp',credit:'照片：酒店官网',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://adiwanahotels.com/warnakali-resort-nusa-penida-bali/'},{t:'Hotels.com 订房页',url:'https://www.hotels.com/ho1362303392/adiwana-warnakali-resort-penida-island-indonesia/'}]},
-  {lng:115.49186,lat:-8.67581,n:'Arsa Santhi 酒店',lp:'high',gap:'Plan B 备选池 · 这次暂不排；若启用再核房价',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'【佩尼达第3位】就在码头路上，免费接送码头 · Agoda 8.9（1,064条）、Google 4.7（793条）· 房型28–36㎡，大床或双床都有，可住3人· 有免费取消价 · 参考价约¥230–300（12月，2月未核实），三家最便宜 · 短板：没有套房、没有海景，就是个方便的落脚点 · 有官网，可以直订',c:'red',major:0,tag:'酒店候选',img:'https://images.trvl-media.com/lodging/22000000/21880000/21874500/21874489/5655a97f.jpg?impolicy=resizecrop&rw=598&ra=fit',credit:'照片：Expedia 图库（酒店官网图片无法直接引用）',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://arsasanthinusapenida.com/'},{t:'Agoda 订房页',url:'https://www.agoda.com/en-ca/hotel-arsa-santhi-nusa-penida/hotel/bali-id.html'},{t:'Hotels.com 订房页',url:'https://www.hotels.cn/en/ho700983648/hotel-arsa-santhi-nusa-penida-penida-island-indonesia/'}]},
+  {lng:115.1670,lat:-8.7482,n:'机场',plans:{A:{pd:'7日到 · 12日飞',plan:'行程 · 2月12日中午从金巴兰出发到这里，15:30 飞雅加达'},B:{pd:'7日到 · 12日飞',plan:'行程 · Plan B：2月12日中午从乌布出发到这里，15:30 飞雅加达'},C:{pd:'7日到 · 12日飞',plan:'行程 · Plan C：2月12日中午从乌布出发到这里，15:30 飞雅加达'},D:{pd:'7日到 · 12日飞',plan:'行程 · Plan D：2月12日中午从乌布出发到这里，15:30 飞雅加达'}},d:'2/7 中午落地 · 2/12 15:30 飞雅加达；到仓谷约 40 分钟车',c:'blue',major:1,tag:'已定',tagok:1},
+  {lng:115.1385,lat:-8.6478,n:'仓谷',plans:{A:{pd:'7日 · 第一晚'},B:{pd:'7日 · 第一晚',plan:'行程 · Plan B：2月7日第一晚住仓谷，傍晚去 La Brisa 看日落吃晚饭'},C:{pd:'7日 · 第一晚',plan:'行程 · Plan C：2月7日第一晚住仓谷，傍晚去 La Brisa 看日落吃晚饭'},D:{pd:'7日到 · 住3晚',plan:'行程 · Plan D：2月7日到，住 3 晚；2月8日、9日都一日游往返，2月10日搬去乌布'}},lp:'high',d:'第一晚 · 已定；周日去 La Brisa 集市（10:00–16:00），傍晚看日落吃晚饭 · 住宿已订 Sloth（下面这家），其余候选酒店已从地图撤下',hotels:['Sloth 酒店'],c:'blue',major:1,tag:'已定',tagok:1,img:'photos/canggu.jpg',credit:'照片：Cassie Gallegos / Unsplash'},
+    {lng:115.1318,lat:-8.6479,n:'Sloth 酒店',plans:{A:{pd:'7日住'},B:{pd:'7日住',plan:'行程 · Plan B：2月7日住 1 晚，2月8日退房去沙努尔码头坐船'},C:{pd:'7日住',plan:'行程 · Plan C：2月7日住 1 晚，2月8日退房出发去东线'},D:{pd:'7日住',plan:'行程 · Plan D：只订了 2月7日第一晚；2月8日、9日两晚仓谷住宿未定'}},d:'【已订】经典四人房（单人床+上下铺）· 2月7日入住 1 晚 · 除48㎡开间外还有四人房（上下铺+2单人床）和115㎡双卧家庭别墅（私人泳池）· Booking 8.6/10（约200条）· 毛病：隔音差、浴室偶有异味 · Jl. Pantai Batu Mejan No.90A · 去 La Brisa：同一条街约1.2公里，步行约15分钟、摩托3–5分钟、汽车5–8分钟',links:[{t:'官网（可直订）',url:'https://theslothbali.com/'},{t:'Trip.com 订房页',url:'https://www.trip.com/hotels/bali-hotel-detail-47185956/the-sloth-bali/'}],c:'blue',major:0,tag:'已订',tagok:1,img:'photos/hotel-sloth-cover.webp',full:'photos/hotel-sloth.webp',credit:'截图存档：订房平台房屋详情页（2026-12-04，存于参考文件夹）',cap:'酒店照片 · 点开看完整截图',imgtop:1},
+          {lng:115.1256,lat:-8.6542,n:'La Brisa 酒吧',plans:{A:{pd:'7日下午'},B:{pd:'7日下午',plan:'行程 · Plan B：2月7日下午周日集市，傍晚看日落吃晚饭'},C:{pd:'7日下午',plan:'行程 · Plan C：2月7日下午周日集市，傍晚看日落吃晚饭'}},d:'第一晚目的地 · Echo Beach 海滩俱乐部；周日集市 10:00–16:00 就在这里面，傍晚看日落吃晚饭 · 各酒店到这里的车程见各酒店点',c:'blue',major:0,tag:'已定',tagok:1},
+        {lng:115.49283,lat:-8.68785,n:'Semabu Hills 酒店',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},gap:'Plan B 备选池 · 这次暂不排；若启用再核房价',d:'【佩尼达第1位】山坡上看海景+无边泳池 · Agoda 8.5（1,316条）、KAYAK 7.9（2,026条），Google 只有4.1 · 王牌是房型：约300㎡两卧家庭房（大床+2单人床，可住4人）、100㎡双床海景套房、100㎡大床套房· 有免费取消价，但要自己挑可退那档 · 参考价约¥520起（12月可退价，2月未核实）· 短板：不在路边，出门全靠车，离码头车程7–8分钟',c:'red',major:0,tag:'酒店候选',img:'https://semabuhills.com/images/overview/hero-1.jpg',credit:'照片：酒店官网',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://semabuhills.com/'},{t:'Trip.com 订房页',url:'https://us.trip.com/hotels/bali-hotel-detail-9230603/semabu-hills-hotel-nusa-penida/'}]},
+  {lng:115.4795,lat:-8.6885,n:'Adiwana Warnakali',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},side:'l',gap:'Plan B 备选池 · 这次暂不排；若启用再核房价',d:'【佩尼达第2位】全店都是套房的悬崖精品度假村 · Tripadvisor 4.9（1,634条，佩尼达住宿第1）、trivago 9.3（2,672条）· 两卧私人泳池别墅182㎡（2张大床，可住4人）；海景套房64㎡；双床在56㎡房 · 有免费取消价，订时挑可退档 · 参考价约¥710起（12月，2月未核实），三家里最贵 · 短板：悬崖上楼梯多，离码头最远（车程约20分钟），坐标为大致位置',c:'red',major:0,tag:'酒店候选',img:'https://adiwanahotels.com/warnakali-resort-nusa-penida-bali/wp-content/uploads/2024/05/ambience-pool-1024x683.webp',credit:'照片：酒店官网',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://adiwanahotels.com/warnakali-resort-nusa-penida-bali/'},{t:'Hotels.com 订房页',url:'https://www.hotels.com/ho1362303392/adiwana-warnakali-resort-penida-island-indonesia/'}]},
+  {lng:115.49186,lat:-8.67581,n:'Arsa Santhi 酒店',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},lp:'high',gap:'Plan B 备选池 · 这次暂不排；若启用再核房价',d:'【佩尼达第3位】就在码头路上，免费接送码头 · Agoda 8.9（1,064条）、Google 4.7（793条）· 房型28–36㎡，大床或双床都有，可住3人· 有免费取消价 · 参考价约¥230–300（12月，2月未核实），三家最便宜 · 短板：没有套房、没有海景，就是个方便的落脚点 · 有官网，可以直订',c:'red',major:0,tag:'酒店候选',img:'https://images.trvl-media.com/lodging/22000000/21880000/21874500/21874489/5655a97f.jpg?impolicy=resizecrop&rw=598&ra=fit',credit:'照片：Expedia 图库（酒店官网图片无法直接引用）',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://arsasanthinusapenida.com/'},{t:'Agoda 订房页',url:'https://www.agoda.com/en-ca/hotel-arsa-santhi-nusa-penida/hotel/bali-id.html'},{t:'Hotels.com 订房页',url:'https://www.hotels.cn/en/ho700983648/hotel-arsa-santhi-nusa-penida-penida-island-indonesia/'}]},
   {lng:115.2652,lat:-8.5166,n:'Alaya 度假村',gap:'还差：酒店未定；2月8–10日实价未查',d:'【乌布第1位】五星，稻田边，离猴林约300米 · Hotels.com 9.4（1,006条）、Agoda 9.0（6,862条）· 两卧套房156㎡：大床间+双床间，可住4人；另有100㎡连通家庭房 · 官网写明一般可提前3天免费取消 · 参考价普通房约¥615–737（12月），两卧套房价未查到、肯定更贵（未核实）· 短板：贵，临街房有噪音',c:'red',major:0,tag:'酒店候选',img:'https://alayahotels.com/wp-content/uploads/2025/08/our-story-ubud-1.jpg',credit:'照片：酒店官网',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://alayahotels.com/alaya-resort-ubud/'},{t:'Trip.com 订房页',url:'https://www.trip.com/hotels/bali-hotel-detail-687306/alaya-resort-ubud/'}]},
   {lng:115.26069,lat:-8.5131,n:'Adiwana 猴林酒店',lp:'high',gap:'还差：酒店未定；2月8–10日实价未查',d:'【乌布第2位】就在猴林大街上 · Tripadvisor 4.9（2,014条）、trivago 9.6（4,095条）· 套房50㎡大床最多住3人；没有两卧套房；另有双床房型 · 免费取消要订时挑对房价档（官网套餐是收费取消）· 参考价约¥560–660（12月，渠道价差大）· 短板：泳池小',c:'red',major:0,tag:'酒店候选',img:'https://adiwanahotels.com/wp-content/uploads/2023/10/Adiwana-Monkey-Forest-1.webp',credit:'照片：酒店官网',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://adiwanahotels.com/monkey-forest-resort-ubud-bali/the-leisure-escape-2/'},{t:'HotelsCombined 订房页',url:'https://www.hotelscombined.com.sg/Hotel/Adiwana_Monkey_Forest.htm'}]},
   {lng:115.2624,lat:-8.51808,n:'Tegal Sari 旅馆',lp:'low',gap:'还差：酒店未定；2月8–10日实价未查',d:'【乌布第3位】稻田里的老牌旅馆，后门步行3–5分钟到猴林 · Tripadvisor 4.7（1,914条）、trivago 9.4（2,947条）· 套房约¥615只睡2人；家庭别墅是一个大卧室、可住4人；常规房型各约¥175（官网牌价未含税）· 有2个泳池 · 短板：免费取消政策官网没写，订前要发邮件问清（未核实）；热门房型常提前订满',c:'red',major:0,tag:'酒店候选',img:'https://www.tegalsari-ubud.com/img/IMG_0922ok.webp',credit:'照片：酒店官网',cap:'酒店照片 · 点开看大图',links:[{t:'官网',url:'https://www.tegalsari-ubud.com/'},{t:'Trip.com 订房页',url:'https://www.trip.com/hotels/bali-hotel-detail-7746292/tegal-sari-accomodation-bali/'}]},
-      {lng:115.2628,lat:-8.6723,n:'沙努尔码头',gap:'还差：2027年2月春节档的船班时刻，出发前再核一次',pd:'8日出发',plan:'行程 · 2月8日上午从这里坐船去蓝梦岛半日浮潜，下午回这里，再去乌布',d:'快船码头 · 去蓝梦岛约 30 分钟，去佩尼达约 40–45 分钟',c:'blue',major:0,tag:'已定',tagok:1},
-  {lng:115.2625,lat:-8.5069,n:'乌布',gap:'还差：乌布酒店未定（两卧套房优先）；2月8–10日实价未查',pd:'8日到 · 住2晚',plan:'行程 · 2月8日下午到，住 2 晚；2月9日圣猴森林公园、Campuhan 山脊步道、按摩；2月10日午饭后发车去南部',d:'候选住宿区：雨林、文化，雨天有烹饪课兜底 · 本区酒店排名在下面',hotels:['Alaya 度假村','Adiwana 猴林酒店','Tegal Sari 旅馆'],c:'blue',major:1,tag:'候选',img:'photos/ubud.jpg',credit:'照片：Vyacheslav Argenberg / Wikimedia Commons（CC BY 4.0）',posts:[UBUD_POST],links:[{t:'小红书 · 巴厘岛不烧心指南（乌布周边：Tukad Cepung 瀑布最推荐）',url:'https://www.xiaohongshu.com/explore/6adc7a1300000000330359f1'},{t:'小红书 · 巴厘岛到底怎么玩？一篇攻略讲明白（momo · 五大区域综合）',url:'https://www.xiaohongshu.com/explore/6afa72f4000000002501dbca'},{t:'小红书 · 乌布，洗涤灵魂之地（我是白米饭 · 视频）',url:'https://www.xiaohongshu.com/explore/6b0ac65c000000001802fc28'}]},
-  {lng:115.4722,lat:-8.7517,n:'精灵坠崖',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'佩尼达西线 · 只看崖顶，不下海滩；下午 3 点后去人少',c:'blue',major:1,tag:'候选',img:'photos/kelingking.jpg',credit:'照片：Chainwit / Wikimedia Commons（CC BY 4.0）',posts:[PENIDA_POST]},
-  {lng:115.1317,lat:-8.3703,n:'贾提卢维梯田',gap:'Plan B 备选池 · 这次暂不排',plan:'Plan B 备选池 · 这次暂不排，留作备选',d:'新候选 · 世界遗产梯田，2 月最绿，没有网红秋千',c:'gray',major:0,tag:'新候选',img:'photos/jatiluwih.jpg',credit:'照片：Imacim / Wikimedia Commons（CC BY-SA 4.0）'},
-  {lng:115.3597,lat:-8.4226,n:'彭里普兰村',plan:'Plan B 备选池 · 这次暂不排，留作备选',d:'新候选 · 真有人住的传统村，平地好走',c:'gray',major:0,tag:'新候选'},
-  {lng:115.4414,lat:-8.4731,n:'西德门',gap:'Plan B 备选池 · 这次暂不排',d:'新候选 · 阿贡火山下的梯田山谷，人少',c:'gray',major:0,tag:'新候选'},
-  {lng:115.5869,lat:-8.4121,n:'蒂尔塔冈加水宫',gap:'Plan B 备选池 · 这次暂不排',d:'新候选 · 皇家水宫，能下水玩',c:'gray',major:0,side:'l',tag:'新候选'},
-  {lng:115.6604,lat:-8.3376,n:'阿迈德',gap:'Plan B 备选池 · 这次暂不排',d:'新候选 · 东海岸雨影区，岸边就能浮潜看沉船',c:'gray',major:0,side:'l',tag:'新候选',img:'photos/amed.jpg',credit:'照片：Wawansatriawan bali / Wikimedia Commons（CC BY-SA 4.0）'},
-  {lng:115.4833,lat:-8.6833,n:'Toyapakeh 码头',gap:'Plan B 备选池 · 这次暂不排；若启用再核船班和住宿',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'上岛落点之一 · 佩尼达住宿排名在下面',hotels:['Semabu Hills 酒店','Adiwana Warnakali','Arsa Santhi 酒店'],links:[{t:'小红书 · 住进佩尼达岛的海边小木屋（胖虎xxxa · 东西线2天+住一晚）',url:'https://www.xiaohongshu.com/explore/69eecff00000000036030f16'}],c:'purple',major:0,side:'l',tag:'佩尼达'},
-  {lng:115.5186,lat:-8.6853,n:'Banjar Nyuh 码头',gap:'Plan B 备选池 · 这次暂不排；若启用再核船班和住宿',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'上岛落点，离西线近 · 佩尼达住宿排名在下面',hotels:['Semabu Hills 酒店','Adiwana Warnakali','Arsa Santhi 酒店'],c:'purple',major:0,tag:'佩尼达'},
-  {lng:115.4667,lat:-8.7083,n:'Gamat Bay',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'浮潜点',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',posts:[PENIDA_POST]},
-  {lng:115.4597,lat:-8.7156,n:'水晶湾',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'西线 · 浮潜 + 看日落',c:'blue',major:0,side:'l',tag:'候选',img:'photos/crystal.jpg',credit:'照片：Magul / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
-  {lng:115.4505,lat:-8.7297,n:'破碎海滩 · 天使水潭',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'西线 · 两处挨着，只能看不能下水',c:'blue',major:0,tag:'候选',img:'photos/broken.jpg',credit:'照片：Aaron Rentfrew / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
-  {lng:115.4583,lat:-8.7458,n:'Manta Bay',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'浮潜 · 看蝠鲼（浪大就去不了）',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',posts:[PENIDA_POST]},
-  {lng:115.5194,lat:-8.7619,n:'佩古扬甘瀑布',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'其他景点 · 台阶多',c:'gray',major:0,side:'r',lp:'low',tag:'佩尼达'},
-  {lng:115.5886,lat:-8.7208,n:'洞穴神庙',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'其他景点 · Goa Giri Putri',c:'gray',major:0,tag:'佩尼达'},
-  {lng:115.5780,lat:-8.7780,n:'钻石海滩 · Atuh',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'佩尼达东线 · 两处挨着',c:'orange',major:0,side:'l',tag:'候选',img:'photos/diamond.jpg',credit:'照片：Stryn / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
-  {lng:115.5878,lat:-8.7789,n:'树屋 · 千岛观景台',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'东线 · 拍照点',c:'orange',major:0,tag:'佩尼达'},
-  {lng:115.4970,lat:-8.7707,n:'Tembeling 森林浴池',gap:'Plan B 备选池 · 这次暂不排；若启用再看现场路况和天气',plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛',d:'新候选 · 佩尼达西线小众点：悬崖下的天然泉水池，面朝大海，离精灵坠崖不远 · 【注意】汽车到不了，要在大路边换当地人摩托车下去约10–20分钟，路很烂；当地人开口约20万盾，得对半砍，还要谈往返（小红书评论区情报，未核实）· 池边猴子多，看好包 · 候选点',links:[{t:'小红书原帖（视频）· 张张和老侯',url:'https://www.xiaohongshu.com/explore/6a48db0b000000001102f875'}],c:'gray',major:0,tag:'新候选'},
-  {lng:115.0865,lat:-8.8155,n:'乌鲁瓦图',plan:'备选 · 南部备选：悬崖海景和海滩，看当天时间',d:'新候选 · 南部悬崖看海：Single Fin 悬崖俱乐部、Blue Point 海滩（下去约5分钟，冲浪点）· 初筛里列的候选：晴天看海 + 卡恰火舞 · 注意猴子抢东西；浪大，手机别塞裤兜（评论区提醒）· 候选点',links:[{t:'小红书 · 晴天的乌鲁瓦图就是巴厘岛最夯的（KKLee）',url:'https://www.xiaohongshu.com/explore/69eb81d30000000022024d05'},{t:'小红书 · Blue Point 人很少可以冲（酷爽爽）',url:'https://www.xiaohongshu.com/explore/694a4ce5000000001e0023ab'},{t:'小红书 · 巴厘岛绝美海滩 Top 7（Explore Bali & Indonesia）',url:'https://www.xiaohongshu.com/explore/6a9e44d30000000010000123'}],c:'gray',major:0,tag:'新候选'},
-  {lng:115.4556,lat:-8.6786,n:'蓝梦岛',pd:'8日上午',plan:'行程 · 2月8日半日浮潜；下午坐船回沙努尔，再去乌布',d:'沙努尔对面的离岛 · 浮潜点在岛周边海域；2月涌浪季，船班可能按航次调整，出发前看天气',c:'teal',major:1,tag:'浮潜'},
-  {lng:115.2589,lat:-8.5185,n:'圣猴森林公园',pd:'9日',plan:'行程 · 2月9日上午，约 1.5 小时',d:'乌布南边的猴林保护区 · 林间步道平缓',c:'blue',major:0,lp:'low',tag:'候选'},
-  {lng:115.2548,lat:-8.5029,n:'Campuhan 山脊步道',pd:'9日',side:'l',plan:'行程 · 2月9日：山脊草坡散步，早上或傍晚光线好',d:'乌布西边的山脊步道 · 草坡路约 2 公里',c:'blue',major:0,tag:'候选'},
-  {lng:115.1665,lat:-8.7767,n:'金巴兰',pd:'10日到 · 住2晚',plan:'行程 · 2月10日傍晚到，住 2 晚；2月11日南部海滩整天；2月12日中午去机场',d:'南部海湾 · 看日落；到机场车程约 20–30 分钟；住宿未定（两卧套房优先）',c:'blue',major:1,tag:'候选'},
-  {lng:115.1134,lat:-8.8058,n:'Bingin 海滩',plan:'备选 · 南部海滩备选，离金巴兰约 30 分钟车',d:'乌鲁瓦图片区的悬崖海滩 · 台阶上下，浪大',c:'gray',major:0,tag:'新候选'},
-  {lng:115.1999,lat:-8.8402,n:'Gunung Payung 洞穴沙滩',pd:'11日',plan:'行程 · 2月11日上午：洞穴沙滩，台阶约 300 级',d:'南部东段海滩 · 人少，台阶多',c:'blue',major:0,tag:'候选'},
-  {lng:115.1600,lat:-8.8483,n:'Melasti Beach',pd:'11日',plan:'行程 · 2月11日中午到下午：踩沙玩水，海滩边午饭',d:'南部海滩 · 有公路直达海边',c:'blue',major:0,side:'l',tag:'候选'},
-  {lng:115.1001,lat:-8.8144,n:'Padang Padang 海滩',pd:'12日上午',plan:'行程 · 2月12日上午：早上人少，之后去乌鲁瓦图庙',d:'乌鲁瓦图片区海滩 · 从岩缝台阶下去',c:'blue',major:0,tag:'候选'},
-  {lng:115.0849,lat:-8.8291,n:'乌鲁瓦图庙',pd:'12日上午',plan:'行程 · 2月12日上午：悬崖海景庙；注意猴子，看好随身物品',d:'布基半岛西南尖的悬崖庙 · 崖高约 70 米',c:'blue',major:0,side:'l',tag:'候选'}
+      {lng:115.2628,lat:-8.6723,n:'沙努尔码头',plans:{A:{pd:'8日出发',plan:'行程 · 2月8日上午从这里坐船去蓝梦岛半日浮潜，下午回这里，再去乌布'},B:{pd:'8日去 · 10日回',plan:'行程 · Plan B：2月8日上午从这里坐船去佩尼达，2月10日上午坐船回这里；2月风浪大，船班可能取消，出发前看天气'},D:{pd:'8日出发',plan:'行程 · Plan D：2月8日上午从这里坐船去蓝梦岛一日游，傍晚回这里，再回仓谷'}},gap:'还差：2027年2月春节档的船班时刻，出发前再核一次',d:'快船码头 · 去蓝梦岛约 30 分钟，去佩尼达约 40–45 分钟',c:'blue',major:0,tag:'已定',tagok:1},
+  {lng:115.2625,lat:-8.5069,n:'乌布',plans:{A:{pd:'8日到 · 住2晚',plan:'行程 · 2月8日下午到，住 2 晚；2月9日圣猴森林公园、Campuhan 山脊步道、按摩；2月10日午饭后发车去南部'},B:{pd:'10日到 · 住2晚',plan:'行程 · Plan B：2月10日下午到，住 2 晚；2月11日走文化线；2月12日中午去机场'},C:{pd:'10日到 · 住2晚',plan:'行程 · Plan C：2月10日下午到，住 2 晚；2月11日圣猴森林公园、Campuhan 山脊步道；2月12日中午去机场'},D:{pd:'10日到 · 住2晚',plan:'行程 · Plan D：2月10日从仓谷搬到乌布，住 2 晚；2月11日圣猴森林公园、Campuhan 山脊步道；2月12日中午去机场'}},gap:'还差：乌布酒店未定（两卧套房优先）；2月8–10日实价未查',d:'候选住宿区：雨林、文化，雨天有烹饪课兜底 · 本区酒店排名在下面',hotels:['Alaya 度假村','Adiwana 猴林酒店','Tegal Sari 旅馆'],c:'blue',major:1,tag:'候选',img:'photos/ubud.jpg',credit:'照片：Vyacheslav Argenberg / Wikimedia Commons（CC BY 4.0）',posts:[UBUD_POST],links:[{t:'小红书 · 巴厘岛不烧心指南（乌布周边：Tukad Cepung 瀑布最推荐）',url:'https://www.xiaohongshu.com/explore/6adc7a1300000000330359f1'},{t:'小红书 · 巴厘岛到底怎么玩？一篇攻略讲明白（momo · 五大区域综合）',url:'https://www.xiaohongshu.com/explore/6afa72f4000000002501dbca'},{t:'小红书 · 乌布，洗涤灵魂之地（我是白米饭 · 视频）',url:'https://www.xiaohongshu.com/explore/6b0ac65c000000001802fc28'}]},
+  {lng:115.4722,lat:-8.7517,n:'精灵坠崖',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'},B:{pd:'8日下午',plan:'行程 · Plan B：2月8日下午西线，只看崖顶，3 点后去人少；2月船班可能因风浪取消，岛上酒店选可免费取消的'}},d:'佩尼达西线 · 只看崖顶，不下海滩；下午 3 点后去人少',c:'blue',major:1,tag:'候选',img:'photos/kelingking.jpg',credit:'照片：Chainwit / Wikimedia Commons（CC BY 4.0）',posts:[PENIDA_POST]},
+  {lng:115.1317,lat:-8.3703,n:'贾提卢维梯田',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选'}},gap:'Plan B 备选池 · 这次暂不排',d:'新候选 · 世界遗产梯田，2 月最绿，没有网红秋千',c:'gray',major:0,tag:'新候选',img:'photos/jatiluwih.jpg',credit:'照片：Imacim / Wikimedia Commons（CC BY-SA 4.0）'},
+  {lng:115.3597,lat:-8.4226,n:'彭里普兰村',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选'},B:{pd:'11日',plan:'行程 · Plan B：2月11日乌布文化线，真有人住的传统村，平地好走'},C:{pd:'10日路上',plan:'行程 · Plan C：2月10日从西德门去乌布，路上停这里逛传统村'}},d:'新候选 · 真有人住的传统村，平地好走',c:'gray',major:0,tag:'新候选'},
+  {lng:115.4414,lat:-8.4731,n:'西德门',plans:{C:{pd:'8日到 · 住2晚',plan:'行程 · Plan C：2月8日到，住 2 晚；2月9日梯田和阿迈德；2月10日出发去乌布；住宿未定（两卧套房优先）'}},gap:'Plan B 备选池 · 这次暂不排',d:'新候选 · 阿贡火山下的梯田山谷，人少',c:'gray',major:0,tag:'新候选'},
+  {lng:115.5869,lat:-8.4121,n:'蒂尔塔冈加水宫',plans:{C:{pd:'8日路上',plan:'行程 · Plan C：2月8日从仓谷去西德门，路上停这里玩水'}},gap:'Plan B 备选池 · 这次暂不排',d:'新候选 · 皇家水宫，能下水玩',c:'gray',major:0,side:'l',tag:'新候选'},
+  {lng:115.6604,lat:-8.3376,n:'阿迈德',plans:{C:{pd:'9日',plan:'行程 · Plan C：2月9日岸边浮潜看沉船，不用坐船；下水点看当天天气'}},gap:'Plan B 备选池 · 这次暂不排',d:'新候选 · 东海岸雨影区，岸边就能浮潜看沉船',c:'gray',major:0,side:'l',tag:'新候选',img:'photos/amed.jpg',credit:'照片：Wawansatriawan bali / Wikimedia Commons（CC BY-SA 4.0）'},
+  {lng:115.4833,lat:-8.6833,n:'Toyapakeh 码头',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},gap:'Plan B 备选池 · 这次暂不排；若启用再核船班和住宿',d:'上岛落点之一 · 佩尼达住宿排名在下面',hotels:['Semabu Hills 酒店','Adiwana Warnakali','Arsa Santhi 酒店'],links:[{t:'小红书 · 住进佩尼达岛的海边小木屋（胖虎xxxa · 东西线2天+住一晚）',url:'https://www.xiaohongshu.com/explore/69eecff00000000036030f16'}],c:'purple',major:0,side:'l',tag:'佩尼达'},
+  {lng:115.5186,lat:-8.6853,n:'Banjar Nyuh 码头',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'},B:{pd:'8日上岛 · 10日回',plan:'行程 · Plan B：2月8日从这里上岛，2月10日从这里坐船回巴厘岛；2月船班可能因风浪取消，岛上酒店选可免费取消的'}},gap:'Plan B 备选池 · 这次暂不排；若启用再核船班和住宿',d:'上岛落点，离西线近 · 佩尼达住宿排名在下面',hotels:['Semabu Hills 酒店','Adiwana Warnakali','Arsa Santhi 酒店'],c:'purple',major:0,tag:'佩尼达'},
+  {lng:115.4667,lat:-8.7083,n:'Gamat Bay',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'},B:{pd:'9日上午',plan:'行程 · Plan B：2月9日上午浮潜点之一，能不能下水看当天风浪；2月船班可能因风浪取消，岛上酒店选可免费取消的'}},d:'浮潜点',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',posts:[PENIDA_POST]},
+  {lng:115.4597,lat:-8.7156,n:'水晶湾',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'},B:{pd:'8日傍晚',plan:'行程 · Plan B：2月8日傍晚看日落；2月船班可能因风浪取消，岛上酒店选可免费取消的'}},d:'西线 · 浮潜 + 看日落',c:'blue',major:0,side:'l',tag:'候选',img:'photos/crystal.jpg',credit:'照片：Magul / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
+  {lng:115.4505,lat:-8.7297,n:'破碎海滩 · 天使水潭',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'},B:{pd:'8日下午',plan:'行程 · Plan B：2月8日下午西线，跟精灵坠崖同一趟车；2月船班可能因风浪取消，岛上酒店选可免费取消的'}},d:'西线 · 两处挨着，只能看不能下水',c:'blue',major:0,tag:'候选',img:'photos/broken.jpg',credit:'照片：Aaron Rentfrew / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
+  {lng:115.4583,lat:-8.7458,n:'Manta Bay',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'},B:{pd:'9日上午',plan:'行程 · Plan B：2月9日上午浮潜看蝠鲼，浪大就去不了；2月船班可能因风浪取消，岛上酒店选可免费取消的'}},d:'浮潜 · 看蝠鲼（浪大就去不了）',c:'teal',major:0,side:'l',lp:'low',tag:'浮潜',posts:[PENIDA_POST]},
+  {lng:115.5194,lat:-8.7619,n:'佩古扬甘瀑布',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},d:'其他景点 · 台阶多',c:'gray',major:0,side:'r',lp:'low',tag:'佩尼达'},
+  {lng:115.5886,lat:-8.7208,n:'洞穴神庙',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},d:'其他景点 · Goa Giri Putri',c:'gray',major:0,tag:'佩尼达'},
+  {lng:115.5780,lat:-8.7780,n:'钻石海滩 · Atuh',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'},B:{pd:'9日下午',plan:'行程 · Plan B：2月9日下午东线，只看崖顶；2月船班可能因风浪取消，岛上酒店选可免费取消的'}},d:'佩尼达东线 · 两处挨着',c:'orange',major:0,side:'l',tag:'候选',img:'photos/diamond.jpg',credit:'照片：Stryn / Wikimedia Commons（CC BY-SA 4.0）',posts:[PENIDA_POST]},
+  {lng:115.5878,lat:-8.7789,n:'树屋 · 千岛观景台',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},d:'东线 · 拍照点',c:'orange',major:0,tag:'佩尼达'},
+  {lng:115.4970,lat:-8.7707,n:'Tembeling 森林浴池',plans:{A:{plan:'Plan B 备选池 · 这次暂不排，留作备选/下次上岛'}},gap:'Plan B 备选池 · 这次暂不排；若启用再看现场路况和天气',d:'新候选 · 佩尼达西线小众点：悬崖下的天然泉水池，面朝大海，离精灵坠崖不远 · 【注意】汽车到不了，要在大路边换当地人摩托车下去约10–20分钟，路很烂；当地人开口约20万盾，得对半砍，还要谈往返（小红书评论区情报，未核实）· 池边猴子多，看好包 · 候选点',links:[{t:'小红书原帖（视频）· 张张和老侯',url:'https://www.xiaohongshu.com/explore/6a48db0b000000001102f875'}],c:'gray',major:0,tag:'新候选'},
+  {lng:115.0865,lat:-8.8155,n:'乌鲁瓦图',plans:{A:{plan:'备选 · 南部备选：悬崖海景和海滩，看当天时间'}},d:'新候选 · 南部悬崖看海：Single Fin 悬崖俱乐部、Blue Point 海滩（下去约5分钟，冲浪点）· 初筛里列的候选：晴天看海 + 卡恰火舞 · 注意猴子抢东西；浪大，手机别塞裤兜（评论区提醒）· 候选点',links:[{t:'小红书 · 晴天的乌鲁瓦图就是巴厘岛最夯的（KKLee）',url:'https://www.xiaohongshu.com/explore/69eb81d30000000022024d05'},{t:'小红书 · Blue Point 人很少可以冲（酷爽爽）',url:'https://www.xiaohongshu.com/explore/694a4ce5000000001e0023ab'},{t:'小红书 · 巴厘岛绝美海滩 Top 7（Explore Bali & Indonesia）',url:'https://www.xiaohongshu.com/explore/6a9e44d30000000010000123'}],c:'gray',major:0,tag:'新候选'},
+  {lng:115.4556,lat:-8.6786,n:'蓝梦岛',plans:{A:{pd:'8日上午',plan:'行程 · 2月8日半日浮潜；下午坐船回沙努尔，再去乌布'},D:{pd:'8日',plan:'行程 · Plan D：2月8日一日游，半日浮潜，傍晚坐船回沙努尔再回仓谷；2月船班可能按天气调整'}},d:'沙努尔对面的离岛 · 浮潜点在岛周边海域；2月涌浪季，船班可能按航次调整，出发前看天气',c:'teal',major:1,tag:'浮潜'},
+  {lng:115.2589,lat:-8.5185,n:'圣猴森林公园',plans:{A:{pd:'9日',plan:'行程 · 2月9日上午，约 1.5 小时'},B:{pd:'11日',plan:'行程 · Plan B：2月11日乌布文化线，上午约 1.5 小时'},C:{pd:'11日',plan:'行程 · Plan C：2月11日上午，约 1.5 小时'},D:{pd:'11日',plan:'行程 · Plan D：2月11日上午，约 1.5 小时'}},d:'乌布南边的猴林保护区 · 林间步道平缓',c:'blue',major:0,lp:'low',tag:'候选'},
+  {lng:115.2548,lat:-8.5029,n:'Campuhan 山脊步道',plans:{A:{pd:'9日',plan:'行程 · 2月9日：山脊草坡散步，早上或傍晚光线好'},C:{pd:'11日',plan:'行程 · Plan C：2月11日山脊草坡散步，早上或傍晚光线好'},D:{pd:'11日',plan:'行程 · Plan D：2月11日山脊草坡散步，早上或傍晚光线好'}},side:'l',d:'乌布西边的山脊步道 · 草坡路约 2 公里',c:'blue',major:0,tag:'候选'},
+  {lng:115.1665,lat:-8.7767,n:'金巴兰',plans:{A:{pd:'10日到 · 住2晚',plan:'行程 · 2月10日傍晚到，住 2 晚；2月11日南部海滩整天；2月12日中午去机场'},D:{pd:'9日晚饭',plan:'行程 · Plan D：2月9日只在这里吃海鲜晚饭、看日落，不住这里，饭后回仓谷'}},d:'南部海湾 · 看日落；到机场车程约 20–30 分钟；住宿未定（两卧套房优先）',c:'blue',major:1,tag:'候选'},
+  {lng:115.1134,lat:-8.8058,n:'Bingin 海滩',plans:{A:{plan:'备选 · 南部海滩备选，离金巴兰约 30 分钟车'}},d:'乌鲁瓦图片区的悬崖海滩 · 台阶上下，浪大',c:'gray',major:0,tag:'新候选'},
+  {lng:115.1999,lat:-8.8402,n:'Gunung Payung 洞穴沙滩',plans:{A:{pd:'11日',plan:'行程 · 2月11日上午：洞穴沙滩，台阶约 300 级'}},d:'南部东段海滩 · 人少，台阶多',c:'blue',major:0,tag:'候选'},
+  {lng:115.1600,lat:-8.8483,n:'Melasti Beach',plans:{A:{pd:'11日',plan:'行程 · 2月11日中午到下午：踩沙玩水，海滩边午饭'},D:{pd:'9日',plan:'行程 · Plan D：2月9日南部一日游，中午到下午踩沙玩水；当天往返仓谷'}},d:'南部海滩 · 有公路直达海边',c:'blue',major:0,side:'l',tag:'候选'},
+  {lng:115.1001,lat:-8.8144,n:'Padang Padang 海滩',plans:{A:{pd:'12日上午',plan:'行程 · 2月12日上午：早上人少，之后去乌鲁瓦图庙'},D:{pd:'9日',plan:'行程 · Plan D：2月9日南部一日游，早上人少；当天往返仓谷'}},d:'乌鲁瓦图片区海滩 · 从岩缝台阶下去',c:'blue',major:0,tag:'候选'},
+  {lng:115.0849,lat:-8.8291,n:'乌鲁瓦图庙',plans:{A:{pd:'12日上午',plan:'行程 · 2月12日上午：悬崖海景庙；注意猴子，看好随身物品'},D:{pd:'9日',plan:'行程 · Plan D：2月9日南部一日游，悬崖海景庙；注意猴子，看好随身物品'}},d:'布基半岛西南尖的悬崖庙 · 崖高约 70 米',c:'blue',major:0,side:'l',tag:'候选'}
 ];
+let curPlan = 'A';
+function planOf(p, k) { return (p.plans || {})[k || curPlan || 'A'] || null; }
 const ptEls = [];
 PTS.forEach(function(p) {
   const el = document.createElement('div');
   el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '') + ((p.tag === '酒店候选' || p.tag === '已排除') ? ' hotel' : ' place');
   if (p.lp) el.dataset.lp = p.lp;
   el.style.left = PX(p.lng) + 'px'; el.style.top = PY(p.lat) + 'px';
-  el.innerHTML = '<div class="dot"></div>' + (p.pd ? '<div class="pdbadge">' + p.pd + '</div>' : '') + '<div class="nm">' + p.n + '</div>'; if (p.pd) el.classList.add('inplan');
+  el.innerHTML = '<div class="dot"></div><div class="pdbadge"></div><div class="nm">' + p.n + '</div>';
   if (p.lp === 'high') el.classList.add('high'); else if (p.lp) el.classList.add('low');
   el.dataset.name = p.n;
   world.appendChild(el); ptEls.push(el); p.el = el;
 });
+
+let curFocusP = null;
+function applyPlan() {
+  PTS.forEach(function(p) {
+    const e = curPlan ? planOf(p, curPlan) : null;
+    const b = p.el.querySelector('.pdbadge');
+    if (b) b.textContent = e && e.pd ? e.pd : '';
+    p.el.classList.toggle('inplan', !!(e && e.pd));
+  });
+  document.querySelectorAll('.planbtn').forEach(function(btn){ btn.classList.toggle('on', btn.dataset.plan === curPlan); });
+  document.body.classList.toggle('planmode', !!curPlan);
+}
+function setPlan(k) {
+  curPlan = (curPlan === k) ? null : k;
+  applyPlan();
+  if (curFocusP) { panel.innerHTML = panelHTML(curFocusP); document.getElementById('px').onclick = unfocus; }
+}
 
 let s = 0.1, tx = 0, ty = 0, rafPending = false, flyTimer = null;
 function clampPan() {
@@ -361,7 +383,8 @@ const panel = document.getElementById('panel');
 function bannerHTML(p) {
   let h = '';
   if (p.img) h += '<a class="banner" href="' + (p.full || p.img) + '"><img src="' + p.img + '" alt=""' + (p.imgtop ? ' style="object-position:top"' : '') + '><div class="cap"><b>' + (p.cap || '景点照片 · 点开看大图') + '</b><span>' + p.credit + '</span></div></a>';
-  if (p.plan) h += '<div style="background:#e9f7ec;border:1.5px solid #3d9e4d;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700;line-height:1.5">' + p.plan + '</div>';
+  const pe = planOf(p);
+  if (pe && pe.plan) h += '<div style="background:#e9f7ec;border:1.5px solid #3d9e4d;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700;line-height:1.5">' + pe.plan + '</div>';
   if (p.gap) h += '<div style="background:#fff7e6;border:1.5px solid #d97706;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700;line-height:1.5">' + p.gap + '</div>';
   if (p.hotels) { h += '<div style="font-weight:700;margin:10px 0 2px">本区酒店排名 · 点名字直接跳到那家</div><div style="margin:5px 0 7px"><button class="rkbtn on" onclick="rankMode(this,\'' + p.n + '\',\'rep\')">按口碑</button><button class="rkbtn" onclick="rankMode(this,\'' + p.n + '\',\'dist\')">按距离</button></div><div id="rklist">' + rankListHTML(p, 'rep') + '</div>'; }
   if (p.links) p.links.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '" target="_blank" rel="noopener"><div class="cap"><div class="ic">网站</div><div><b>' + po.t + '</b><span>点开看酒店网站 · 对比房型和价格</span></div></div></a>'; });
@@ -370,12 +393,16 @@ function bannerHTML(p) {
   h += distSection(p);
   return h;
 }
+function panelHTML(p) {
+  return '<div class="head"><h2>' + p.n + '</h2><span class="tag' + (p.tagok ? ' ok' : '') + '">' + p.tag + '</span>' + (WX[p.n] ? '<span class="tag wx">' + WX[p.n] + '</span>' : '') + '<button class="x" id="px">✕</button></div>' + bannerHTML(p);
+}
 function focusPlace(p) {
+  curFocusP = p;
   document.body.classList.remove('art');
   document.body.classList.add('focus');
   panel.className = 'place';
   ptEls.forEach(function(el){ el.classList.toggle('sel', el.dataset.name === p.n); });
-  panel.innerHTML = '<div class="head"><h2>' + p.n + '</h2><span class="tag' + (p.tagok ? ' ok' : '') + '">' + p.tag + '</span>' + (WX[p.n] ? '<span class="tag wx">' + WX[p.n] + '</span>' : '') + '<button class="x" id="px">✕</button></div>' + bannerHTML(p);
+  panel.innerHTML = panelHTML(p);
   panel.scrollTop = 0;
   document.getElementById('px').onclick = unfocus;
   setTimeout(function(){
@@ -385,13 +412,15 @@ function focusPlace(p) {
 }
 window.goHotel = function(n){ var p = PTS.find(function(q){ return q.n === n; }); if (p) focusPlace(p); };
 function unfocus() {
+  curFocusP = null;
   document.body.classList.remove('focus'); document.body.classList.remove('art');
   panel.className = ''; panel.innerHTML = '';
   ptEls.forEach(function(el){ el.classList.remove('sel'); });
   setTimeout(function(){ fit(true); }, 60);
 }
 const pc = document.getElementById('placeChips');
-document.getElementById('zplan').addEventListener('click', function(){ const on = document.body.classList.toggle('planmode'); this.classList.toggle('on', on); this.textContent = on ? '行程 ✓' : '行程'; });
+document.querySelectorAll('.planbtn').forEach(function(btn){ btn.addEventListener('click', function(){ setPlan(btn.dataset.plan); }); });
+applyPlan();
 document.getElementById('zregion').onclick = function(){ location.href = 'surabaya.html'; };
 pc.innerHTML = '<span class="lab">地点</span>';
 const allBtn = document.createElement('button');
