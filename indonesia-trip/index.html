@@ -86,6 +86,26 @@
   body.planmode .pt:not(.inplan) { opacity: .28; }
   #zoom button.wide { width: auto; padding: 0 10px; font-size: 12.5px; font-weight: 700; }
   #zoom button.wide.on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+  #tourbar { display: none; position: fixed; z-index: 16; left: 0; right: 0; bottom: 0; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); border-top: 1px solid #e2e8ee; }
+  body.tourmode #tourbar { display: block; }
+  body.tourmode #chips { display: none; }
+  body.focus #tourbar { display: none; }
+  .tourrow { display: flex; gap: 7px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0; align-items: center; }
+  .tourrow::-webkit-scrollbar { display: none; }
+  .tourrow .lab { flex: 0 0 auto; font-size: 11px; color: #2e7d32; font-weight: 700; align-self: center; padding-right: 1px; }
+  .tourbtn { flex: 0 0 auto; border: 1px solid #d8e0e8; background: #f6f9fc; color: #22303d; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 20px; cursor: pointer; }
+  .tourbtn.on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+  .tourbtn.prev { border-color: #2e7d32; color: #2e7d32; background: #e9f7ec; }
+  .tourx { flex: 0 0 auto; border: 1px solid #d8e0e8; background: #fff; color: #66727e; font-size: 13px; font-weight: 700; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
+  body.planmode.tourmode .pt.bgpt { opacity: .45; pointer-events: none; }
+  body.tourmode .pt.bgpt .nm, body.tourmode .pt.bgpt .pdbadge { display: none !important; }
+  body.tourmode .pt.bgpt .dot { width: 7px; height: 7px; left: -3.5px; top: -3.5px; background: #c3ccd4; border-width: 1.5px; box-shadow: none; }
+  body.tourmode .pt.tourhide { display: none; }
+  body.tourmode .pt.toursel { z-index: 6; }
+  body.tourmode .pt.toursel .dot { transform: scale(1.45); box-shadow: 0 0 0 6px rgba(46,125,50,.35), 0 1px 5px rgba(0,0,0,.35); }
+  body.tourmode .pt.toursel .nm { color: #2e7d32; font-size: 12.5px; }
+  body.planmode.tourmode .pt.tourprev { opacity: .55; }
+  body.tourmode .pt.tourprev .dot { box-shadow: 0 0 0 4px rgba(46,125,50,.22), 0 1px 5px rgba(0,0,0,.35); }
 </style>
 </head>
 <body>
@@ -110,6 +130,10 @@
 
 <div id="chips">
   <div class="chipsrow" id="placeChips"></div>
+</div>
+
+<div id="tourbar">
+  <div class="tourrow" id="tourRow"></div>
 </div>
 
 <div id="panel"></div>
@@ -279,10 +303,86 @@ function applyPlan() {
   document.querySelectorAll('.planbtn').forEach(function(btn){ btn.classList.toggle('on', btn.dataset.plan === curPlan); });
   document.body.classList.toggle('planmode', !!curPlan);
 }
-function setPlan(k) {
-  curPlan = (curPlan === k) ? null : k;
+const TOURS = {
+  A: [['7日·机场到','机场'],['7日·仓谷','仓谷'],['7日·La Brisa','La Brisa 酒吧'],['8日·沙努尔码头','沙努尔码头'],['8日·蓝梦岛','蓝梦岛'],['8日·乌布','乌布'],['9日·圣猴森林公园','圣猴森林公园'],['9日·Campuhan 山脊步道','Campuhan 山脊步道'],['10日·金巴兰','金巴兰'],['11日·Gunung Payung','Gunung Payung 洞穴沙滩'],['11日·Melasti Beach','Melasti Beach'],['12日·Padang Padang','Padang Padang 海滩'],['12日·乌鲁瓦图庙','乌鲁瓦图庙'],['12日·机场飞','机场']],
+  B: [['7日·机场到','机场'],['7日·仓谷','仓谷'],['7日·La Brisa','La Brisa 酒吧'],['8日·沙努尔码头','沙努尔码头'],['8日·Banjar Nyuh 码头','Banjar Nyuh 码头'],['8日·精灵坠崖','精灵坠崖'],['8日·破碎海滩','破碎海滩 · 天使水潭'],['8日·水晶湾','水晶湾'],['9日·Gamat Bay','Gamat Bay'],['9日·Manta Bay','Manta Bay'],['9日·钻石海滩','钻石海滩 · Atuh'],['10日·沙努尔码头回','沙努尔码头'],['10日·乌布','乌布'],['11日·圣猴森林公园','圣猴森林公园'],['11日·彭里普兰村','彭里普兰村'],['12日·机场飞','机场']],
+  C: [['7日·机场到','机场'],['7日·仓谷','仓谷'],['7日·La Brisa','La Brisa 酒吧'],['8日·蒂尔塔冈加水宫','蒂尔塔冈加水宫'],['8日·西德门','西德门'],['9日·阿迈德','阿迈德'],['10日·彭里普兰村','彭里普兰村'],['10日·乌布','乌布'],['11日·圣猴森林公园','圣猴森林公园'],['11日·Campuhan 山脊步道','Campuhan 山脊步道'],['12日·机场飞','机场']],
+  D: [['7日·机场到','机场'],['7日·仓谷','仓谷'],['8日·沙努尔码头','沙努尔码头'],['8日·蓝梦岛','蓝梦岛'],['9日·Padang Padang','Padang Padang 海滩'],['9日·Melasti Beach','Melasti Beach'],['9日·乌鲁瓦图庙','乌鲁瓦图庙'],['9日·金巴兰晚饭','金巴兰'],['10日·乌布','乌布'],['11日·圣猴森林公园','圣猴森林公园'],['11日·Campuhan 山脊步道','Campuhan 山脊步道'],['12日·机场飞','机场']]
+};
+const HOTEL_NAMES = PENIDA_HOTELS.concat(UBUD_HOTELS, CANGGU_ALL);
+let tourPlan = null, tourSelP = null, tourPrevP = null, tourSelBtn = null, tourPrevBtn = null;
+function isHotelPt(p) { return p.el.classList.contains('hotel') || HOTEL_NAMES.indexOf(p.n) >= 0; }
+function clearTourMarks() {
+  PTS.forEach(function(p){ p.el.classList.remove('toursel', 'tourprev'); });
+  tourSelP = null; tourPrevP = null;
+  document.querySelectorAll('.tourbtn').forEach(function(b){ b.classList.remove('on', 'prev'); });
+  tourSelBtn = null; tourPrevBtn = null;
+}
+function buildTourBar(k) {
+  const row = document.getElementById('tourRow');
+  row.innerHTML = '';
+  const lab = document.createElement('span');
+  lab.className = 'lab'; lab.textContent = 'Plan ' + k + ' 导览';
+  row.appendChild(lab);
+  TOURS[k].forEach(function(st, i) {
+    const b = document.createElement('button');
+    b.className = 'tourbtn'; b.textContent = st[0];
+    b.onclick = function(){ selectStop(k, i, b); };
+    row.appendChild(b);
+  });
+  const x = document.createElement('button');
+  x.className = 'tourx'; x.textContent = '✕'; x.setAttribute('aria-label', '退出导览');
+  x.onclick = function(){ exitTour(); };
+  row.appendChild(x);
+}
+function enterTour(k) {
+  tourPlan = k; curPlan = k;
+  clearTourMarks();
+  PTS.forEach(function(p) {
+    const e = planOf(p, k);
+    const inplan = !!(e && e.pd);
+    p.el.classList.remove('bgpt', 'tourhide');
+    if (!inplan) {
+      if (isHotelPt(p)) p.el.classList.add('tourhide'); else p.el.classList.add('bgpt');
+    }
+  });
+  document.body.classList.add('tourmode');
+  buildTourBar(k);
   applyPlan();
-  if (curFocusP) { panel.innerHTML = panelHTML(curFocusP); document.getElementById('px').onclick = unfocus; }
+}
+function exitTour() {
+  tourPlan = null;
+  clearTourMarks();
+  PTS.forEach(function(p){ p.el.classList.remove('bgpt', 'tourhide'); });
+  document.body.classList.remove('tourmode');
+  document.getElementById('tourRow').innerHTML = '';
+  curPlan = null;
+  applyPlan();
+}
+function selectStop(k, i, btn) {
+  const p = PTS.find(function(q){ return q.n === TOURS[k][i][1]; });
+  if (!p) return;
+  if (tourSelP && tourSelP !== p) {
+    if (tourPrevP) tourPrevP.el.classList.remove('tourprev');
+    tourPrevP = tourSelP; tourPrevP.el.classList.add('tourprev');
+  }
+  if (tourSelBtn && tourSelBtn !== btn) {
+    tourSelBtn.classList.remove('on');
+    if (tourPrevBtn) tourPrevBtn.classList.remove('prev');
+    tourPrevBtn = tourSelBtn; tourPrevBtn.classList.add('prev');
+  }
+  tourSelP = p; tourSelBtn = btn;
+  p.el.classList.remove('tourprev'); p.el.classList.add('toursel');
+  if (tourPrevP === p) tourPrevP = null;
+  btn.classList.remove('prev'); btn.classList.add('on');
+  if (tourPrevBtn === btn) tourPrevBtn = null;
+  btn.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const vw = view.clientWidth, vh = view.clientHeight;
+  flyTo(0.85, vw / 2 - PX(p.lng) * 0.85, vh * 0.44 - PY(p.lat) * 0.85, 550);
+}
+function planBtn(k) {
+  if (tourPlan === k) { exitTour(); return; }
+  enterTour(k);
 }
 
 let s = 0.1, tx = 0, ty = 0, rafPending = false, flyTimer = null;
@@ -419,7 +519,7 @@ function unfocus() {
   setTimeout(function(){ fit(true); }, 60);
 }
 const pc = document.getElementById('placeChips');
-document.querySelectorAll('.planbtn').forEach(function(btn){ btn.addEventListener('click', function(){ setPlan(btn.dataset.plan); }); });
+document.querySelectorAll('.planbtn').forEach(function(btn){ btn.addEventListener('click', function(){ planBtn(btn.dataset.plan); }); });
 applyPlan();
 document.getElementById('zregion').onclick = function(){ location.href = 'surabaya.html'; };
 pc.innerHTML = '<span class="lab">地点</span>';
