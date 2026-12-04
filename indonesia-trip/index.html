@@ -2,141 +2,436 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>巴厘岛行程图 · 点地名看详情</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>巴厘岛行程图 · 地图与滑卡</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; overflow: hidden; }
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef2f5; color: #1a1a1a; }
-  #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: #eef2f5; transition: width .45s ease, height .45s ease; }
-  #view.grabbing { cursor: grabbing; }
-  body.focus #view { height: 37%; }
-  @media (orientation: landscape) and (min-width: 640px) {
-    body.focus #view { height: 100%; width: 44%; }
+  :root {
+    --sea: #e8f0f6;
+    --land: #edf1e3;
+    --coast: #aebc99;
+    --ink: #18181b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --surface: #ffffff;
+    --surface-soft: #f7f9fb;
+    --green: #1f7a4c;
+    --green-bg: #ebf7f0;
+    --amber: #b45309;
+    --amber-bg: #fff7e6;
+    --blue: #2563eb;
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, .10);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, .14);
+    --shadow-lg: 0 -8px 30px rgba(15, 23, 42, .18);
   }
-  #world { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-  svg.land { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-  .sea-label { position: absolute; color: #8fa6b5; letter-spacing: .35em; white-space: nowrap; font-size: 15px; transform: translate(-50%,-50%); pointer-events: none; }
-  .isle-label { position: absolute; color: #7c8a6d; white-space: nowrap; font-size: 15px; transform: translate(-50%,-50%); pointer-events: none; }
-  .pt { position: absolute; transform-origin: 0 0; cursor: pointer; -webkit-tap-highlight-color: transparent; z-index: 1; }
-  .pt.place { z-index: 3; }
-  .pt.sel { z-index: 5; }
-  .pt .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
-  .pt.sel .dot { box-shadow: 0 0 0 5px rgba(37,99,235,.35), 0 1px 5px rgba(0,0,0,.35); }
-  .pt .nm { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: #22303d; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 4px #fff, 0 1px 2px #fff; }
-  .pt.ll .nm { left: auto; right: 11px; }
-  .pt.low .nm { left: 50%; right: auto; top: 11px; transform: translateX(-50%); }
-  .pt.high .nm { left: 50%; right: auto; top: auto; bottom: 30px; transform: translateX(-50%); }
-  .pt.sel .nm { color: #2563eb; }
-  .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
-  .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; width: 100%; overflow: hidden; background: var(--sea); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif; }
+
+  #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: var(--sea); }
+  #view.grabbing { cursor: grabbing; }
+  #world { position: absolute; inset: 0; }
+  svg.maplayer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .sea-label { position: absolute; color: #8aa2b2; letter-spacing: .35em; white-space: nowrap; font-size: 13px; transform: translate(-50%,-50%); pointer-events: none; user-select: none; }
+  .isle-label { position: absolute; color: #7e8d6f; white-space: nowrap; font-size: 14px; font-weight: 600; letter-spacing: .22em; transform: translate(-50%,-50%); pointer-events: none; user-select: none; opacity: .75; }
+
+  .pt { position: absolute; transform-origin: 0 0; cursor: pointer; z-index: 2; transition: opacity .2s ease; }
+  .pt.place { z-index: 4; }
+  .pt.inplan { z-index: 6; }
+  .pt.prev { z-index: 7; }
+  .pt.active { z-index: 12 !important; }
+  .pt::before { content: ""; position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; }
+
+  .pt .dot {
+    position: absolute; left: -11px; top: -11px; width: 22px; height: 22px;
+    border-radius: 50%; border: 2.5px solid #fff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .28);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800; color: #fff; line-height: 1;
+    transition: transform .2s cubic-bezier(.22,1,.36,1), background-color .18s ease, box-shadow .18s ease;
+  }
+  .pt .dot .num { display: none; }
+  body.plan-on .pt.inplan .dot { background: var(--green); }
+  body.plan-on .pt.inplan .dot .num { display: block; }
+  body.plan-on .pt.inplan .dot.multi { width: 30px; left: -15px; border-radius: 12px; font-size: 9.5px; }
+
+  .pt .nm {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 11.5px; font-weight: 700; color: #1e293b; white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 3px #fff, 0 0 4px #fff, 0 0 5px #fff, 0 1px 2px #fff;
+    transition: color .18s ease, transform .18s ease;
+  }
+  .pt.ll .nm { left: auto; right: 14px; }
+  .pt.low .nm { left: 50%; right: auto; top: 14px; transform: translateX(-50%); }
+  .pt.high .nm { left: 50%; right: auto; top: auto; bottom: 16px; transform: translateX(-50%); }
+
+  .pt .gapdot {
+    display: none; position: absolute; right: -4px; top: -4px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #f59e0b; border: 1.5px solid #fff;
+  }
+  body.plan-on .pt.inplan.hasgap .gapdot,
+  body.all-on .pt.hasgap .gapdot { display: block; }
+
+  .c-blue .dot { background: #2563eb; }
+  .c-purple .dot { background: #9333ea; }
+  .c-gray .dot { background: #64748b; }
+  .c-teal .dot { background: #0d9488; }
   .c-orange .dot { background: #d97706; }
   .c-red .dot { background: #e11d48; }
-  .chip { position: fixed; z-index: 10; background: rgba(255,255,255,.94); border: 1px solid #dde3e8; border-radius: 12px; box-shadow: 0 2px 10px rgba(20,40,60,.10); }
-  #title { left: 12px; top: 12px; padding: 9px 13px; max-width: 74vw; }
-  #title b { font-size: 14.5px; }
-  #title span { display: block; font-size: 11px; color: #777; margin-top: 2px; }
-  #legend { left: 12px; bottom: 76px; padding: 7px 11px; font-size: 11px; color: #555; line-height: 1.9; }
-  #legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
-  #zoom { right: 12px; bottom: 76px; display: flex; flex-direction: column; overflow: hidden; }
-  #zoom button { width: 42px; height: 42px; border: 0; background: #fff; font-size: 19px; color: #333; cursor: pointer; }
-  #zoom button + button { border-top: 1px solid #e5eaee; }
-  #zoom button.fit { font-size: 12px; }
-  body.focus #legend, body.focus #zoom { display: none; }
-  #chips { position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid #e2e8ee; }
-  body.focus #chips { display: none; }
-  .chipsrow { display: flex; gap: 7px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0; }
-  .chipsrow::-webkit-scrollbar { display: none; }
-  .chipsrow .lab { flex: 0 0 auto; font-size: 11px; color: #93a1ad; align-self: center; padding-right: 1px; }
-  .chipbtn { flex: 0 0 auto; border: 1px solid #d8e0e8; background: #f6f9fc; color: #22303d; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 20px; cursor: pointer; }
-  .chipbtn:active { background: #e3edff; }
-  .chipbtn.art { background: #fdf3f3; border-color: #f0d9d9; }
-  #panel { position: fixed; z-index: 20; background: #f4f6f8; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); }
-  body.focus #panel.place { display: block; left: 0; right: 0; top: 37%; bottom: 0; border-top: 1px solid #e2e8ee; }
-  #panel.art { display: none; }
-  body.art #panel.art { display: block; left: 0; right: 0; bottom: 0; max-height: 62%; border-top: 1px solid #e2e8ee; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(15,35,55,.18); background: #fff; }
-  @media (orientation: landscape) and (min-width: 640px) {
-    body.focus #panel.place { left: 44%; right: 0; top: 0; bottom: 0; border-top: 0; border-left: 1px solid #e2e8ee; }
-    body.art #panel.art { left: auto; width: 46%; max-height: 100%; border-radius: 0; }
+
+  body.all-on .pt:not(.active) .dot { width: 16px; height: 16px; left: -8px; top: -8px; border-width: 2px; }
+  body.all-on .pt:not(.active) .nm { left: 11px; font-size: 11px; }
+  body.all-on .pt.ll:not(.active) .nm { left: auto; right: 11px; }
+  body.all-on .pt.low:not(.active) .nm { top: 11px; }
+  body.all-on .pt.high:not(.active) .nm { bottom: 13px; }
+
+  body.plan-on .pt.bgpt { opacity: .45; z-index: 1; }
+  body.plan-on .pt.bgpt .nm { display: none; }
+  body.plan-on .pt.bgpt .dot { width: 8px; height: 8px; left: -4px; top: -4px; background: #94a3b8; border-width: 1.5px; box-shadow: none; }
+  body.plan-on .pt.tourhide { display: none; }
+
+  .pt.prev .dot { box-shadow: 0 0 0 5px rgba(31, 122, 76, .24), 0 2px 6px rgba(15, 23, 42, .24); }
+
+  .pt.active .dot {
+    background: var(--ink) !important;
+    transform: scale(1.22);
+    box-shadow: 0 0 0 6px rgba(24, 24, 27, .18), 0 4px 12px rgba(15, 23, 42, .38);
   }
-  #panel .head { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 11px; }
-  #panel .head h2 { font-size: 17px; }
-  .tag { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 20px; background: #eef1f4; color: #66727e; }
-  .tag.ok { background: #e3edff; color: #2563eb; }
-  #panel .head .x { margin-left: auto; border: 0; background: none; font-size: 19px; color: #98a4af; cursor: pointer; padding: 2px 6px; }
-  .banner { display: block; background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 10px; box-shadow: 0 1px 6px rgba(20,40,60,.10); text-decoration: none; color: inherit; }
-  .banner img { width: 100%; height: auto; max-height: 300px; object-fit: cover; display: block; }
+  .pt.active .nm {
+    display: block !important;
+    color: #fff;
+    background: var(--ink);
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 12px;
+    text-shadow: none;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, .32);
+    left: 17px;
+  }
+  .pt.active.ll .nm { left: auto; right: 17px; }
+  .pt.active.low .nm { left: 50%; right: auto; top: 18px; }
+  .pt.active.high .nm { left: 50%; right: auto; top: auto; bottom: 20px; }
+
+  #topbar {
+    position: fixed; z-index: 20; top: 0; left: 0; right: 0;
+    padding: calc(10px + env(safe-area-inset-top)) 10px 8px;
+    display: flex; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  #planpills {
+    pointer-events: auto;
+    flex: 1 1 auto; min-width: 0;
+    display: flex; gap: 6px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    padding: 2px 2px 4px;
+  }
+  #planpills::-webkit-scrollbar { display: none; }
+  .ppill {
+    flex: 0 0 auto;
+    border: 1px solid rgba(203, 213, 225, .9);
+    background: rgba(255, 255, 255, .94);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: #334155; font-size: 12.5px; font-weight: 700;
+    padding: 7px 12px; border-radius: 20px;
+    box-shadow: var(--shadow-sm); cursor: pointer;
+    transition: background-color .15s, color .15s, border-color .15s;
+  }
+  .ppill.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .ppill.surabaya {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    background: rgba(255, 255, 255, .95);
+    color: var(--green); border-color: #c7e3d3;
+  }
+
+  #mapctrls {
+    position: fixed; z-index: 18; right: 12px;
+    top: calc(64px + env(safe-area-inset-top));
+    display: flex; flex-direction: column; gap: 6px;
+    transition: opacity .2s ease;
+  }
+  body.sheet-full #mapctrls { opacity: 0; pointer-events: none; }
+  #mapctrls button {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid rgba(203, 213, 225, .9);
+    background: rgba(255, 255, 255, .93);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: #1e293b; font-size: 16px; font-weight: 700;
+    box-shadow: var(--shadow-sm); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #mapctrls button.fit { font-size: 11px; }
+  #mapctrls button:active { transform: scale(.94); }
+
+  #reopenPill {
+    position: fixed; z-index: 22; left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 120px);
+    opacity: 0; pointer-events: none;
+    border: 0; background: var(--ink); color: #fff;
+    font-size: 13px; font-weight: 700;
+    padding: 11px 18px; border-radius: 24px;
+    box-shadow: var(--shadow-md); cursor: pointer;
+    white-space: nowrap;
+    transition: transform .28s cubic-bezier(.22,1,.36,1), opacity .22s ease;
+  }
+  body.state-map #reopenPill { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+
+  #dock {
+    position: fixed; z-index: 22; left: 0; right: 0; bottom: 0;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    pointer-events: none;
+    transition: transform .3s cubic-bezier(.22,1,.36,1), opacity .22s ease;
+  }
+  body.state-map #dock,
+  body.state-sheet #dock {
+    transform: translateY(115%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #dockMeta {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px 7px;
+    pointer-events: none;
+  }
+  #rklist .banner.post .ic { background: var(--ink); width: 42px; }
+  .metaPill { white-space: nowrap;
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255, 255, 255, .93);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(203, 213, 225, .85);
+    border-radius: 16px; padding: 4px 10px;
+    font-size: 11.5px; font-weight: 700; color: #334155;
+    box-shadow: var(--shadow-sm);
+  }
+  .metaPill .sep { color: #cbd5e1; }
+  .metaPill .sub { font-weight: 500; color: var(--muted); }
+  .stepBtns { pointer-events: auto; display: inline-flex; gap: 6px; }
+  .stepBtn {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid rgba(203, 213, 225, .9);
+    background: rgba(255, 255, 255, .94);
+    color: var(--ink); font-size: 15px; font-weight: 700;
+    box-shadow: var(--shadow-sm); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stepBtn:disabled { opacity: .35; cursor: default; }
+  .stepBtn:active:not(:disabled) { background: #f1f5f9; }
+
+  #carousel {
+    pointer-events: auto;
+    display: flex; gap: 10px;
+    overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 18px 6px;
+    scroll-padding-inline: 18px;
+  }
+  #carousel::-webkit-scrollbar { display: none; }
+
+  .pcard {
+    flex: 0 0 calc(100vw - 36px);
+    max-width: 420px;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    background: var(--surface);
+    border: 1px solid rgba(226, 232, 240, .95);
+    border-radius: 16px;
+    box-shadow: var(--shadow-md);
+    padding: 10px;
+    display: flex; gap: 11px; align-items: stretch;
+    cursor: pointer;
+    position: relative;
+    transition: transform .15s ease;
+  }
+  .pcard:active { transform: scale(.985); }
+
+  .pcard .thumb {
+    flex: 0 0 84px; width: 84px; min-height: 88px;
+    border-radius: 11px; overflow: hidden;
+    background: var(--green-bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .pcard .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; inset: 0; }
+  .pcard .thumb .daybig { font-size: 16px; font-weight: 800; color: var(--green); line-height: 1.15; text-align: center; padding: 0 4px; }
+  .pcard .thumb .daysub { font-size: 10.5px; color: #47795f; margin-top: 3px; font-weight: 600; }
+  .pcard .thumb .seqbadge {
+    position: absolute; left: 6px; top: 6px; z-index: 2;
+    background: rgba(24, 24, 27, .82); color: #fff;
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 8px;
+  }
+
+  .pcard .info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+  .pcard .row1 { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow: hidden; }
+  .pcard .dpill {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 700;
+    background: var(--green-bg); color: var(--green);
+    padding: 2px 7px; border-radius: 8px; white-space: nowrap;
+  }
+  .pcard .tpill {
+    flex: 0 0 auto; font-size: 10px; font-weight: 700;
+    background: #f1f5f9; color: #475569;
+    padding: 2px 6px; border-radius: 8px; white-space: nowrap;
+  }
+  .pcard .tpill.ok { background: #e3edff; color: var(--blue); }
+  .pcard .tpill.wx { background: var(--amber-bg); color: var(--amber); }
+
+  .pcard .row2 { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .pcard h3 { font-size: 15.5px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pcard .more { flex: 0 0 auto; font-size: 11.5px; font-weight: 700; color: var(--green); }
+
+  .pcard .desc {
+    font-size: 12px; color: #475569; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .pcard .gapline {
+    font-size: 11px; font-weight: 700; color: var(--amber);
+    background: var(--amber-bg); border-radius: 7px; padding: 2px 7px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  #sheet {
+    position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
+    height: 92vh; height: 92dvh;
+    background: var(--surface-soft);
+    border-radius: 20px 20px 0 0;
+    box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column;
+    transform: translateY(105%);
+    transition: transform .32s cubic-bezier(.22,1,.36,1);
+    will-change: transform;
+  }
+  #sheet.dragging { transition: none !important; }
+  #sheetHeader {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px 14px 10px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .grabber { width: 40px; height: 4px; border-radius: 2px; background: #cbd5e1; margin: 0 auto 9px; }
+  .shTop { display: flex; align-items: center; gap: 7px; }
+  .shBack {
+    border: 0; background: #f1f5f9; color: #334155;
+    font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 14px;
+    cursor: pointer; flex: 0 0 auto;
+  }
+  .shTop h2 { font-size: 17.5px; font-weight: 800; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shClose {
+    margin-left: auto; flex: 0 0 auto;
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 0; background: #f1f5f9; color: #475569;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .shTags { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 12px; background: #eef2f6; color: #475569; }
+  .tag.ok { background: #e3edff; color: var(--blue); }
+  .tag.wx { background: var(--amber-bg); color: var(--amber); }
+  .tag.day { background: var(--green-bg); color: var(--green); }
+
+  .shNav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9;
+    gap: 8px;
+  }
+  .shNavBtn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 14px;
+    cursor: pointer;
+  }
+  .shNavBtn:disabled { opacity: .35; cursor: default; }
+  .shNavPos { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  #sheetBody {
+    flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px 13px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .callout { border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; font-weight: 700; line-height: 1.55; }
+  .callout.plan { background: var(--green-bg); border: 1.5px solid #45a066; color: #14532d; }
+  .callout.gap { background: var(--amber-bg); border: 1.5px solid #f59e0b; color: #92400e; }
+
+  .banner { display: block; background: var(--surface); border-radius: 14px; overflow: hidden; margin-bottom: 10px; box-shadow: 0 1px 6px rgba(15, 23, 42, .08); text-decoration: none; color: inherit; border: 1px solid rgba(226, 232, 240, .8); }
+  .banner img { width: 100%; height: auto; max-height: 240px; object-fit: cover; display: block; }
   .banner .cap { padding: 9px 13px 10px; }
-  .banner .cap b { font-size: 13.5px; display: block; }
-  .banner .cap span { font-size: 11.5px; color: #77828e; display: block; margin-top: 1px; line-height: 1.5; }
+  .banner .cap b { font-size: 13.5px; display: block; color: var(--ink); }
+  .banner .cap span { font-size: 11.5px; color: var(--muted); display: block; margin-top: 2px; line-height: 1.45; }
   .banner.post .cap { display: flex; gap: 10px; align-items: center; }
-  .banner.post .ic { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: #ff2e4d; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .banner.post .ic { flex: 0 0 auto; width: 38px; height: 34px; border-radius: 10px; background: #ff2e4d; color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .banner.post .ic.web { background: #2563eb; }
   .banner.note { padding: 11px 13px; }
-  .banner.note b { font-size: 13px; display: block; margin-bottom: 2px; }
-  .banner.note p { font-size: 12.5px; color: #5c6b7a; line-height: 1.6; }
-  .tag.wx { background: #fff4e0; color: #9a6a12; }
-  .drow { padding: 6px 0; border-top: 1px solid #eef1f4; }
+  .banner.note b { font-size: 13px; display: block; margin-bottom: 4px; color: var(--ink); }
+  .banner.note p { font-size: 12.5px; color: #475569; line-height: 1.6; }
+  .drow { padding: 7px 0; border-top: 1px solid #eef2f6; }
   .drow:first-of-type { border-top: 0; }
   .drow b { font-size: 12.5px; display: block; margin: 0; }
-  .drow span { font-size: 11.5px; color: #66727e; display: block; margin-top: 1px; line-height: 1.5; }
-  .rkbtn { border: 1px solid #d8e0e8; background: #fff; color: #5c6b7a; font-size: 11.5px; font-weight: 700; padding: 4px 11px; border-radius: 20px; cursor: pointer; margin-right: 6px; }
-  .rkbtn.on { background: #2563eb; border-color: #2563eb; color: #fff; }
-  .pdbadge { display: none; position: absolute; left: 50%; transform: translateX(-50%); top: -19px; background: #2e7d32; color: #fff; font-size: 10.5px; font-weight: 700; padding: 1.5px 7px; border-radius: 10px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
-  body.planmode .pt.inplan .pdbadge { display: block; }
-  body.planmode .pt:not(.inplan) { opacity: .28; }
-  #zoom button.wide { width: auto; padding: 0 10px; font-size: 12.5px; font-weight: 700; }
-  #zoom button.wide.on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
-  #tourbar { display: none; position: fixed; z-index: 16; left: 0; right: 0; bottom: 0; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); border-top: 1px solid #e2e8ee; }
-  body.tourmode #tourbar { display: block; }
-  body.tourmode #chips { display: none; }
-  body.focus #tourbar { display: none; }
-  .tourrow { display: flex; gap: 7px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0; align-items: center; }
-  .tourrow::-webkit-scrollbar { display: none; }
-  .tourrow .lab { flex: 0 0 auto; font-size: 11px; color: #2e7d32; font-weight: 700; align-self: center; padding-right: 1px; }
-  .tourbtn { flex: 0 0 auto; border: 1px solid #d8e0e8; background: #f6f9fc; color: #22303d; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 20px; cursor: pointer; }
-  .tourbtn.on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
-  .tourbtn.prev { border-color: #2e7d32; color: #2e7d32; background: #e9f7ec; }
-  .tourx { flex: 0 0 auto; border: 1px solid #d8e0e8; background: #fff; color: #66727e; font-size: 13px; font-weight: 700; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
-  body.planmode.tourmode .pt.bgpt { opacity: .45; pointer-events: none; }
-  body.tourmode .pt.bgpt .nm, body.tourmode .pt.bgpt .pdbadge { display: none !important; }
-  body.tourmode .pt.bgpt .dot { width: 7px; height: 7px; left: -3.5px; top: -3.5px; background: #c3ccd4; border-width: 1.5px; box-shadow: none; }
-  body.tourmode .pt.tourhide { display: none; }
-  body.tourmode .pt.toursel { z-index: 6; }
-  body.tourmode .pt.toursel .dot { transform: scale(1.45); box-shadow: 0 0 0 6px rgba(46,125,50,.35), 0 1px 5px rgba(0,0,0,.35); }
-  body.tourmode .pt.toursel .nm { color: #2e7d32; font-size: 12.5px; }
-  body.planmode.tourmode .pt.tourprev { opacity: .55; }
-  body.tourmode .pt.tourprev .dot { box-shadow: 0 0 0 4px rgba(46,125,50,.22), 0 1px 5px rgba(0,0,0,.35); }
+  .drow span { font-size: 11.5px; color: var(--muted); display: block; margin-top: 2px; line-height: 1.45; }
+  .rksec { margin-bottom: 10px; }
+  .rktitle { font-size: 13px; font-weight: 800; margin: 2px 2px 6px; color: var(--ink); }
+  .rkbtn { border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 16px; cursor: pointer; margin-right: 6px; }
+  .rkbtn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  @media (min-width: 768px) {
+    #dockMeta { max-width: 456px; margin: 0 auto; }
+    #carousel { justify-content: flex-start; padding-inline: calc(50vw - 210px); scroll-padding-inline: calc(50vw - 210px); }
+    .pcard { flex: 0 0 420px; }
+    #sheet {
+      left: 16px; right: auto; width: 400px;
+      top: 66px; bottom: 16px; height: auto;
+      border-radius: 18px;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, .22);
+      transform: translateX(-115%);
+    }
+    body.state-sheet #sheet { transform: translateX(0) !important; }
+    .grabber { display: none; }
+    #sheetHeader { border-radius: 18px 18px 0 0; cursor: default; }
+  }
 </style>
 </head>
-<body>
-<div id="view"><div id="world" data-level="far"></div></div>
+<body class="plan-on state-peek">
+<div id="view"><div id="world"></div></div>
 
-<div class="chip" id="title"><b>巴厘岛 · 行程图</b><span>点下方地名：图缩到一侧，右边看照片和原文</span></div>
-<div class="chip" id="legend">
-  <i style="background:#2563eb"></i>已定 / 西线&ensp;<i style="background:#9b59d0"></i>佩尼达 / 码头<br>
-  <i style="background:#0e9594"></i>浮潜点&ensp;<i style="background:#d97706"></i>佩尼达东线&ensp;<i style="background:#8a8a8a"></i>新候选 / 其他<br>
-  <i style="background:#e11d48"></i>酒店
+<div id="topbar">
+  <div id="planpills">
+    <button class="ppill on" data-mode="A">Plan A · 南部</button>
+    <button class="ppill" data-mode="B">Plan B · 佩尼达</button>
+    <button class="ppill" data-mode="C">Plan C · 东线</button>
+    <button class="ppill" data-mode="D">Plan D · 少搬家</button>
+    <button class="ppill" data-mode="ALL">全部地点</button>
+  </div>
+  <button class="ppill surabaya" id="btnSurabaya">泗水 →</button>
 </div>
-<div class="chip" id="zoom">
+
+<div id="mapctrls">
   <button id="zin" aria-label="放大">＋</button>
   <button id="zout" aria-label="缩小">－</button>
-  <button id="zfit" class="fit">全景</button>
-  <button class="wide planbtn" data-plan="A">Plan A</button>
-  <button class="wide planbtn" data-plan="B">Plan B</button>
-  <button class="wide planbtn" data-plan="C">Plan C</button>
-  <button class="wide planbtn" data-plan="D">Plan D</button>
-  <button id="zregion" class="wide">泗水 →</button>
+  <button id="zfit" class="fit" aria-label="全景">全景</button>
 </div>
 
-<div id="chips">
-  <div class="chipsrow" id="placeChips"></div>
+<button id="reopenPill">查看行程卡片 ▲</button>
+
+<div id="dock">
+  <div id="dockMeta">
+    <div class="metaPill" id="metaPill">Plan A · 1 / 14</div>
+    <div class="stepBtns">
+      <button class="stepBtn" id="prevStop" aria-label="上一站">‹</button>
+      <button class="stepBtn" id="nextStop" aria-label="下一站">›</button>
+    </div>
+  </div>
+  <div id="carousel"></div>
 </div>
 
-<div id="tourbar">
-  <div class="tourrow" id="tourRow"></div>
+<div id="sheet" aria-hidden="true">
+  <div id="sheetHeader"></div>
+  <div id="sheetBody"></div>
 </div>
-
-<div id="panel"></div>
 
 <script>
 const world = document.getElementById('world');
@@ -146,23 +441,62 @@ const PY = lat => (-7.95 - lat) * 6000;
 
 const BALI = [[114.4316,-8.172],[114.4482,-8.219],[114.4689,-8.2456],[114.4829,-8.2749],[114.518,-8.3073],[114.5189,-8.3283],[114.5257,-8.3334],[114.5213,-8.3332],[114.5455,-8.3482],[114.5469,-8.3554],[114.5734,-8.3814],[114.5686,-8.3862],[114.5729,-8.3823],[114.5757,-8.3883],[114.5675,-8.3885],[114.5819,-8.398],[114.5969,-8.4034],[114.6151,-8.3975],[114.6043,-8.4016],[114.6341,-8.4074],[114.6797,-8.3988],[114.7334,-8.3965],[114.7998,-8.4131],[114.8248,-8.4348],[114.8513,-8.4376],[114.885,-8.4501],[114.9339,-8.4762],[114.9539,-8.4976],[114.9877,-8.5186],[114.9977,-8.5374],[115.0296,-8.5585],[115.0376,-8.5595],[115.0324,-8.5595],[115.0585,-8.5798],[115.0818,-8.607],[115.0994,-8.6402],[115.1233,-8.6527],[115.1438,-8.6719],[115.1623,-8.6992],[115.1684,-8.7174],[115.1691,-8.7249],[115.1599,-8.7421],[115.152,-8.7423],[115.1523,-8.7504],[115.1601,-8.7502],[115.1683,-8.7586],[115.1639,-8.7806],[115.1416,-8.7803],[115.1316,-8.7895],[115.1187,-8.7938],[115.1146,-8.8048],[115.0892,-8.8144],[115.0852,-8.8209],[115.0839,-8.8293],[115.0888,-8.8382],[115.1234,-8.8479],[115.1662,-8.85],[115.2189,-8.8325],[115.2243,-8.8179],[115.2398,-8.8014],[115.2366,-8.8016],[115.2373,-8.7972],[115.2338,-8.798],[115.227,-8.7855],[115.2214,-8.7534],[115.2172,-8.7532],[115.2171,-8.7604],[115.2139,-8.7576],[115.2177,-8.7715],[115.2137,-8.7764],[115.2201,-8.7872],[115.196,-8.782],[115.1914,-8.7668],[115.1859,-8.7626],[115.1828,-8.765],[115.1806,-8.759],[115.1847,-8.7478],[115.1894,-8.7476],[115.1846,-8.7471],[115.1862,-8.741],[115.2065,-8.729],[115.2115,-8.7312],[115.2109,-8.7361],[115.2016,-8.7376],[115.2004,-8.7418],[115.2034,-8.7435],[115.2049,-8.7374],[115.2082,-8.7382],[115.2062,-8.7461],[115.2118,-8.7468],[115.2129,-8.7362],[115.2194,-8.731],[115.2137,-8.7263],[115.2265,-8.7269],[115.2244,-8.7225],[115.2277,-8.7197],[115.2635,-8.707],[115.2672,-8.6936],[115.2631,-8.6663],[115.2606,-8.6688],[115.2641,-8.6599],[115.3062,-8.621],[115.3467,-8.5941],[115.3559,-8.5808],[115.3762,-8.574],[115.4012,-8.5775],[115.4476,-8.5706],[115.4661,-8.5538],[115.5079,-8.5413],[115.5083,-8.5324],[115.5121,-8.5307],[115.5134,-8.5341],[115.5148,-8.5293],[115.5073,-8.5184],[115.5081,-8.5127],[115.5315,-8.5007],[115.5583,-8.5059],[115.581,-8.5172],[115.606,-8.5035],[115.6122,-8.5056],[115.6099,-8.5025],[115.6165,-8.4849],[115.631,-8.4721],[115.6342,-8.4622],[115.6717,-8.4448],[115.6883,-8.4322],[115.711,-8.4],[115.7104,-8.3778],[115.6983,-8.3588],[115.6641,-8.3374],[115.642,-8.3337],[115.6292,-8.3241],[115.6183,-8.3001],[115.595,-8.2784],[115.5809,-8.2552],[115.5604,-8.2335],[115.5082,-8.2048],[115.5014,-8.1943],[115.4905,-8.1897],[115.485,-8.1825],[115.4709,-8.1796],[115.4534,-8.1624],[115.4159,-8.1522],[115.3894,-8.1359],[115.3579,-8.1285],[115.3394,-8.112],[115.3227,-8.1129],[115.2942,-8.1046],[115.2642,-8.0879],[115.2062,-8.0741],[115.1848,-8.0616],[115.1569,-8.0648],[115.1313,-8.0783],[115.1161,-8.0816],[115.0944,-8.1006],[115.0771,-8.1098],[115.047,-8.1449],[115.0275,-8.1547],[115.0214,-8.1637],[115.0097,-8.1658],[115.0043,-8.174],[114.9828,-8.1811],[114.9065,-8.1826],[114.9027,-8.1879],[114.8921,-8.1878],[114.8675,-8.1964],[114.8413,-8.1906],[114.8359,-8.194],[114.8321,-8.1873],[114.8237,-8.1923],[114.8169,-8.1853],[114.749,-8.169],[114.7353,-8.1606],[114.716,-8.1559],[114.7158,-8.1504],[114.7114,-8.1555],[114.6928,-8.1442],[114.6733,-8.1475],[114.6623,-8.1424],[114.6576,-8.1441],[114.6452,-8.1308],[114.639,-8.138],[114.6334,-8.1307],[114.6197,-8.1266],[114.618,-8.1229],[114.6122,-8.1277],[114.6146,-8.1313],[114.5945,-8.1397],[114.5869,-8.1296],[114.5933,-8.1291],[114.5946,-8.1237],[114.5848,-8.1197],[114.5616,-8.132],[114.5613,-8.1363],[114.5704,-8.1389],[114.5683,-8.1412],[114.5625,-8.1435],[114.555,-8.1311],[114.5236,-8.1547],[114.5183,-8.1522],[114.5194,-8.1457],[114.5164,-8.145],[114.5232,-8.1384],[114.5225,-8.1338],[114.4942,-8.0962],[114.4514,-8.0926],[114.4357,-8.0972],[114.4322,-8.119],[114.4451,-8.139],[114.4443,-8.1572],[114.4705,-8.1659],[114.4599,-8.1722],[114.459,-8.1666],[114.4492,-8.1827],[114.441,-8.1873],[114.4423,-8.1818],[114.437,-8.1747],[114.444,-8.1765],[114.4453,-8.171],[114.4391,-8.1692],[114.4421,-8.1675],[114.4391,-8.1607],[114.4316,-8.172]];
 const PENIDA = [[115.4467,-8.7336],[115.4526,-8.7336],[115.4525,-8.7367],[115.4554,-8.7362],[115.4528,-8.741],[115.4549,-8.7403],[115.4553,-8.7422],[115.451,-8.7449],[115.4523,-8.7468],[115.4512,-8.7483],[115.4642,-8.7476],[115.4662,-8.7457],[115.4674,-8.7481],[115.4729,-8.7505],[115.4708,-8.7536],[115.4763,-8.7518],[115.4757,-8.7543],[115.4792,-8.7551],[115.4819,-8.7609],[115.4858,-8.7601],[115.485,-8.769],[115.4872,-8.7684],[115.4887,-8.7702],[115.49,-8.7689],[115.4934,-8.7724],[115.4962,-8.7705],[115.5017,-8.7763],[115.5097,-8.7764],[115.5181,-8.7814],[115.5241,-8.7878],[115.5234,-8.7919],[115.528,-8.7942],[115.5287,-8.7997],[115.5353,-8.7974],[115.5393,-8.7987],[115.5391,-8.8008],[115.5406,-8.7989],[115.5479,-8.8001],[115.5513,-8.8017],[115.5513,-8.8047],[115.5528,-8.8031],[115.559,-8.8042],[115.5618,-8.8075],[115.5652,-8.8067],[115.5686,-8.8124],[115.5787,-8.813],[115.5825,-8.818],[115.5869,-8.8195],[115.5944,-8.8148],[115.5933,-8.8124],[115.5968,-8.8113],[115.5994,-8.8075],[115.6073,-8.8079],[115.6057,-8.804],[115.6073,-8.8031],[115.6047,-8.7987],[115.6074,-8.795],[115.6068,-8.7903],[115.6093,-8.7894],[115.611,-8.7837],[115.6157,-8.7821],[115.6161,-8.7783],[115.6172,-8.7793],[115.6189,-8.776],[115.6215,-8.776],[115.6218,-8.7731],[115.6285,-8.7727],[115.6264,-8.7718],[115.6286,-8.7707],[115.6281,-8.7677],[115.6231,-8.7599],[115.6249,-8.7603],[115.6253,-8.7576],[115.621,-8.7483],[115.6141,-8.7422],[115.6103,-8.7352],[115.5967,-8.7248],[115.595,-8.7163],[115.5896,-8.7126],[115.5843,-8.7051],[115.5788,-8.6856],[115.5718,-8.677],[115.5613,-8.6719],[115.5526,-8.6717],[115.546,-8.6749],[115.5278,-8.6773],[115.5173,-8.677],[115.5006,-8.6724],[115.4908,-8.6736],[115.4871,-8.6833],[115.4815,-8.6847],[115.4751,-8.6899],[115.4682,-8.6996],[115.4696,-8.7002],[115.4689,-8.7021],[115.4659,-8.7024],[115.4638,-8.7053],[115.4649,-8.7069],[115.4629,-8.7062],[115.4617,-8.7091],[115.4574,-8.7115],[115.4586,-8.7166],[115.4547,-8.7172],[115.4556,-8.7193],[115.4526,-8.7181],[115.4534,-8.7199],[115.4512,-8.7191],[115.449,-8.7209],[115.4495,-8.7226],[115.4477,-8.7218],[115.4474,-8.7266],[115.4517,-8.7293],[115.4467,-8.7336]];
-const landSvgs = []; const labelDefs = [];
-function land(pts, label, lx, ly) {
+
+const landSvgs = [];
+const labelDefs = [];
+function makeSvg() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'land'); svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
+  svg.setAttribute('class', 'maplayer');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
   svg.setAttribute('preserveAspectRatio', 'none');
-  const p = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-  p.setAttribute('points', pts.map(function(q){ return PX(q[0])+','+PY(q[1]); }).join(' '));
-  p.setAttribute('fill', '#e7ecdd'); p.setAttribute('stroke', '#a9b494'); p.setAttribute('stroke-width', '3');
-  p.setAttribute('vector-effect', 'non-scaling-stroke');
-  svg.appendChild(p); world.appendChild(svg); landSvgs.push(svg);
-  const el = document.createElement('div'); el.className = 'isle-label'; el.textContent = label;
-  world.appendChild(el); labelDefs.push({ el: el, lng: lx, lat: ly });
+  world.appendChild(svg);
+  landSvgs.push(svg);
+  return svg;
 }
-land(BALI, '巴 厘 岛', 115.30, -8.52);
-land(PENIDA, '佩 尼 达 岛', 115.50, -8.735);
-const sea = document.createElement('div'); sea.className = 'sea-label'; sea.textContent = '巴 厘 海 峡';
-world.appendChild(sea); labelDefs.push({ el: sea, lng: 115.10, lat: -8.93 });
+function land(pts, label, lx, ly) {
+  const svg = makeSvg();
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  p.setAttribute('points', pts.map(function(q){ return PX(q[0]) + ',' + PY(q[1]); }).join(' '));
+  p.setAttribute('fill', '#edf1e3');
+  p.setAttribute('stroke', '#aebc99');
+  p.setAttribute('stroke-width', '2.5');
+  p.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.appendChild(p);
+  const el = document.createElement('div');
+  el.className = 'isle-label';
+  el.textContent = label;
+  world.appendChild(el);
+  labelDefs.push({ el: el, lng: lx, lat: ly });
+}
+land(BALI, '巴 厘 岛', 115.18, -8.46);
+land(PENIDA, '佩 尼 达 岛', 115.53, -8.745);
+const sea = document.createElement('div');
+sea.className = 'sea-label';
+sea.textContent = '巴 厘 海 峡';
+world.appendChild(sea);
+labelDefs.push({ el: sea, lng: 115.05, lat: -8.92 });
+
+const routeSvg = makeSvg();
+const routeLineFull = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+routeLineFull.setAttribute('fill', 'none');
+routeLineFull.setAttribute('stroke', '#1f7a4c');
+routeLineFull.setAttribute('stroke-opacity', '0.35');
+routeLineFull.setAttribute('stroke-width', '2.5');
+routeLineFull.setAttribute('stroke-dasharray', '6 5');
+routeLineFull.setAttribute('stroke-linecap', 'round');
+routeLineFull.setAttribute('stroke-linejoin', 'round');
+routeLineFull.setAttribute('vector-effect', 'non-scaling-stroke');
+routeSvg.appendChild(routeLineFull);
+
+const routeLineLeg = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+routeLineLeg.setAttribute('fill', 'none');
+routeLineLeg.setAttribute('stroke', '#1f7a4c');
+routeLineLeg.setAttribute('stroke-opacity', '0.92');
+routeLineLeg.setAttribute('stroke-width', '3.5');
+routeLineLeg.setAttribute('stroke-linecap', 'round');
+routeLineLeg.setAttribute('vector-effect', 'non-scaling-stroke');
+routeSvg.appendChild(routeLineLeg);
 
 const PENIDA_POST = { url: 'https://www.xiaohongshu.com/explore/69eecff00000000036030f16', t: '佩尼达双线慢游复盘（博主原文）' };
 const UBUD_POST = { url: 'https://www.xiaohongshu.com/explore/6adc7a1300000000330359f1', t: '乌布三景＋库塔冲浪复盘（博主原文）' };
@@ -278,31 +612,6 @@ const PTS = [
   {lng:115.1001,lat:-8.8144,n:'Padang Padang 海滩',plans:{A:{pd:'12日上午',plan:'行程 · 2月12日上午：早上人少，之后去乌鲁瓦图庙'},D:{pd:'9日',plan:'行程 · Plan D：2月9日南部一日游，早上人少；当天往返仓谷'}},d:'乌鲁瓦图片区海滩 · 从岩缝台阶下去',c:'blue',major:0,tag:'候选'},
   {lng:115.0849,lat:-8.8291,n:'乌鲁瓦图庙',plans:{A:{pd:'12日上午',plan:'行程 · 2月12日上午：悬崖海景庙；注意猴子，看好随身物品'},D:{pd:'9日',plan:'行程 · Plan D：2月9日南部一日游，悬崖海景庙；注意猴子，看好随身物品'}},d:'布基半岛西南尖的悬崖庙 · 崖高约 70 米',c:'blue',major:0,side:'l',tag:'候选'}
 ];
-let curPlan = 'A';
-function planOf(p, k) { return (p.plans || {})[k || curPlan || 'A'] || null; }
-const ptEls = [];
-PTS.forEach(function(p) {
-  const el = document.createElement('div');
-  el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '') + ((p.tag === '酒店候选' || p.tag === '已排除') ? ' hotel' : ' place');
-  if (p.lp) el.dataset.lp = p.lp;
-  el.style.left = PX(p.lng) + 'px'; el.style.top = PY(p.lat) + 'px';
-  el.innerHTML = '<div class="dot"></div><div class="pdbadge"></div><div class="nm">' + p.n + '</div>';
-  if (p.lp === 'high') el.classList.add('high'); else if (p.lp) el.classList.add('low');
-  el.dataset.name = p.n;
-  world.appendChild(el); ptEls.push(el); p.el = el;
-});
-
-let curFocusP = null;
-function applyPlan() {
-  PTS.forEach(function(p) {
-    const e = curPlan ? planOf(p, curPlan) : null;
-    const b = p.el.querySelector('.pdbadge');
-    if (b) b.textContent = e && e.pd ? e.pd : '';
-    p.el.classList.toggle('inplan', !!(e && e.pd));
-  });
-  document.querySelectorAll('.planbtn').forEach(function(btn){ btn.classList.toggle('on', btn.dataset.plan === curPlan); });
-  document.body.classList.toggle('planmode', !!curPlan);
-}
 const TOURS = {
   A: [['7日·机场到','机场'],['7日·仓谷','仓谷'],['7日·La Brisa','La Brisa 酒吧'],['8日·沙努尔码头','沙努尔码头'],['8日·蓝梦岛','蓝梦岛'],['8日·乌布','乌布'],['9日·圣猴森林公园','圣猴森林公园'],['9日·Campuhan 山脊步道','Campuhan 山脊步道'],['10日·金巴兰','金巴兰'],['11日·Gunung Payung','Gunung Payung 洞穴沙滩'],['11日·Melasti Beach','Melasti Beach'],['12日·Padang Padang','Padang Padang 海滩'],['12日·乌鲁瓦图庙','乌鲁瓦图庙'],['12日·机场飞','机场']],
   B: [['7日·机场到','机场'],['7日·仓谷','仓谷'],['7日·La Brisa','La Brisa 酒吧'],['8日·沙努尔码头','沙努尔码头'],['8日·Banjar Nyuh 码头','Banjar Nyuh 码头'],['8日·精灵坠崖','精灵坠崖'],['8日·破碎海滩','破碎海滩 · 天使水潭'],['8日·水晶湾','水晶湾'],['9日·Gamat Bay','Gamat Bay'],['9日·Manta Bay','Manta Bay'],['9日·钻石海滩','钻石海滩 · Atuh'],['10日·沙努尔码头回','沙努尔码头'],['10日·乌布','乌布'],['11日·圣猴森林公园','圣猴森林公园'],['11日·彭里普兰村','彭里普兰村'],['12日·机场飞','机场']],
@@ -310,82 +619,65 @@ const TOURS = {
   D: [['7日·机场到','机场'],['7日·仓谷','仓谷'],['8日·沙努尔码头','沙努尔码头'],['8日·蓝梦岛','蓝梦岛'],['9日·Padang Padang','Padang Padang 海滩'],['9日·Melasti Beach','Melasti Beach'],['9日·乌鲁瓦图庙','乌鲁瓦图庙'],['9日·金巴兰晚饭','金巴兰'],['10日·乌布','乌布'],['11日·圣猴森林公园','圣猴森林公园'],['11日·Campuhan 山脊步道','Campuhan 山脊步道'],['12日·机场飞','机场']]
 };
 const HOTEL_NAMES = PENIDA_HOTELS.concat(UBUD_HOTELS, CANGGU_ALL);
-let tourPlan = null, tourSelP = null, tourPrevP = null, tourSelBtn = null, tourPrevBtn = null;
-function isHotelPt(p) { return p.el.classList.contains('hotel') || HOTEL_NAMES.indexOf(p.n) >= 0; }
-function clearTourMarks() {
-  PTS.forEach(function(p){ p.el.classList.remove('toursel', 'tourprev'); });
-  tourSelP = null; tourPrevP = null;
-  document.querySelectorAll('.tourbtn').forEach(function(b){ b.classList.remove('on', 'prev'); });
-  tourSelBtn = null; tourPrevBtn = null;
+
+const PLAN_TITLES = {
+  A: 'Plan A · 南部线',
+  B: 'Plan B · 佩尼达线',
+  C: 'Plan C · 东线田园',
+  D: 'Plan D · 少搬家线',
+  ALL: '全部地点'
+};
+
+let curMode = 'A';
+let curItems = [];
+let curIdx = 0;
+let prevIdx = -1;
+let uiState = 'peek';
+let sheetDetent = 'half';
+let sheetStack = [];
+let syncLock = false;
+
+function planOf(p, k) {
+  const key = k || (curMode !== 'ALL' ? curMode : 'A');
+  return (p.plans || {})[key] || null;
 }
-function buildTourBar(k) {
-  const row = document.getElementById('tourRow');
-  row.innerHTML = '';
-  const lab = document.createElement('span');
-  lab.className = 'lab'; lab.textContent = 'Plan ' + k + ' 导览';
-  row.appendChild(lab);
-  TOURS[k].forEach(function(st, i) {
-    const b = document.createElement('button');
-    b.className = 'tourbtn'; b.textContent = st[0];
-    b.onclick = function(){ selectStop(k, i, b); };
-    row.appendChild(b);
-  });
-  const x = document.createElement('button');
-  x.className = 'tourx'; x.textContent = '✕'; x.setAttribute('aria-label', '退出导览');
-  x.onclick = function(){ exitTour(); };
-  row.appendChild(x);
+function isHotelPt(p) {
+  return p.tag === '酒店候选' || p.tag === '已排除' || HOTEL_NAMES.indexOf(p.n) >= 0;
 }
-function enterTour(k) {
-  tourPlan = k; curPlan = k;
-  clearTourMarks();
-  PTS.forEach(function(p) {
-    const e = planOf(p, k);
-    const inplan = !!(e && e.pd);
-    p.el.classList.remove('bgpt', 'tourhide');
-    if (!inplan) {
-      if (isHotelPt(p)) p.el.classList.add('tourhide'); else p.el.classList.add('bgpt');
-    }
-  });
-  document.body.classList.add('tourmode');
-  buildTourBar(k);
-  applyPlan();
-}
-function exitTour() {
-  tourPlan = null;
-  clearTourMarks();
-  PTS.forEach(function(p){ p.el.classList.remove('bgpt', 'tourhide'); });
-  document.body.classList.remove('tourmode');
-  document.getElementById('tourRow').innerHTML = '';
-  curPlan = null;
-  applyPlan();
-}
-function selectStop(k, i, btn) {
-  const p = PTS.find(function(q){ return q.n === TOURS[k][i][1]; });
-  if (!p) return;
-  if (tourSelP && tourSelP !== p) {
-    if (tourPrevP) tourPrevP.el.classList.remove('tourprev');
-    tourPrevP = tourSelP; tourPrevP.el.classList.add('tourprev');
-  }
-  if (tourSelBtn && tourSelBtn !== btn) {
-    tourSelBtn.classList.remove('on');
-    if (tourPrevBtn) tourPrevBtn.classList.remove('prev');
-    tourPrevBtn = tourSelBtn; tourPrevBtn.classList.add('prev');
-  }
-  tourSelP = p; tourSelBtn = btn;
-  p.el.classList.remove('tourprev'); p.el.classList.add('toursel');
-  if (tourPrevP === p) tourPrevP = null;
-  btn.classList.remove('prev'); btn.classList.add('on');
-  if (tourPrevBtn === btn) tourPrevBtn = null;
-  btn.scrollIntoView({ block: 'nearest', inline: 'center' });
-  const vw = view.clientWidth, vh = view.clientHeight;
-  flyTo(0.85, vw / 2 - PX(p.lng) * 0.85, vh * 0.44 - PY(p.lat) * 0.85, 550);
-}
-function planBtn(k) {
-  if (tourPlan === k) { exitTour(); return; }
-  enterTour(k);
+function hasRealGap(p) {
+  if (!p.gap) return false;
+  if (curMode !== 'ALL' && p.gap.indexOf('备选池') >= 0) return false;
+  return true;
 }
 
-let s = 0.1, tx = 0, ty = 0, rafPending = false, flyTimer = null;
+const ptEls = [];
+PTS.forEach(function(p) {
+  const el = document.createElement('div');
+  el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '') + (isHotelPt(p) ? ' hotel' : ' place');
+  if (p.lp === 'high') el.classList.add('high');
+  else if (p.lp) el.classList.add('low');
+  el.innerHTML = '<div class="dot"><span class="num"></span><span class="gapdot"></span></div><div class="nm">' + p.n + '</div>';
+  el.dataset.name = p.n;
+  world.appendChild(el);
+  ptEls.push(el);
+  p.el = el;
+});
+
+let s = 0.25, tx = 0, ty = 0, rafPending = false, flyTimer = null;
+function isDesktop() { return window.innerWidth >= 768; }
+function visibleMapBox() {
+  const vw = view.clientWidth, vh = view.clientHeight;
+  const top = 62;
+  if (isDesktop()) {
+    const left = uiState === 'sheet' ? 430 : 20;
+    const bottom = uiState === 'peek' ? vh - 175 : vh - 36;
+    return { x0: left, x1: vw - 60, y0: top, y1: Math.max(top + 120, bottom) };
+  }
+  let bottom = vh - 30;
+  if (uiState === 'peek') bottom = vh - 178;
+  else if (uiState === 'sheet') bottom = sheetDetent === 'full' ? top + 80 : Math.round(vh * 0.36);
+  return { x0: 20, x1: vw - 52, y0: top, y1: Math.max(top + 100, bottom) };
+}
 function clampPan() {
   const vw = view.clientWidth, vh = view.clientHeight, m = 80;
   tx = Math.min(vw - m, Math.max(m - 9000 * s, tx));
@@ -404,17 +696,20 @@ function paint() {
     L.el.style.left = (PX(L.lng) * s + tx) + 'px';
     L.el.style.top = (PY(L.lat) * s + ty) + 'px';
   });
-  world.dataset.level = s < 0.22 ? 'far' : (s < 0.6 ? 'mid' : 'near');
 }
 function flyTo(ns, ntx, nty, dur) {
-  const s0 = s, x0 = tx, y0 = ty, t0 = performance.now(); dur = dur || 450;
+  const s0 = s, x0 = tx, y0 = ty, t0 = performance.now();
+  dur = dur || 420;
   if (flyTimer) cancelAnimationFrame(flyTimer);
   function step(t) {
     let k = Math.min(1, (t - t0) / dur);
     k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    s = s0 + (ns - s0) * k; tx = x0 + (ntx - x0) * k; ty = y0 + (nty - y0) * k;
+    s = s0 + (ns - s0) * k;
+    tx = x0 + (ntx - x0) * k;
+    ty = y0 + (nty - y0) * k;
     paint();
-    if (k < 1) flyTimer = requestAnimationFrame(step); else flyTimer = null;
+    if (k < 1) flyTimer = requestAnimationFrame(step);
+    else flyTimer = null;
   }
   flyTimer = requestAnimationFrame(step);
 }
@@ -424,27 +719,485 @@ function render() {
   rafPending = true;
   requestAnimationFrame(function(){ rafPending = false; paint(); });
 }
-function fit(anim) {
-  const vw = view.clientWidth, vh = view.clientHeight;
-  const x0 = PX(114.37), x1 = PX(115.76), y0 = PY(-8.01), y1 = PY(-8.90);
-  const ns = Math.min(vw / (x1 - x0), vh / (y1 - y0)) * 0.97;
-  const ntx = (vw - (x1 - x0) * ns) / 2 - x0 * ns;
-  const nty = (vh - (y1 - y0) * ns) / 2 - y0 * ns;
-  if (anim) flyTo(ns, ntx, nty); else { stopFly(); s = ns; tx = ntx; ty = nty; paint(); }
+function fitBounds(lng0, lng1, lat0, lat1, anim) {
+  const box = visibleMapBox();
+  const bw = Math.max(120, box.x1 - box.x0);
+  const bh = Math.max(120, box.y1 - box.y0);
+  const x0 = PX(lng0), x1 = PX(lng1), y0 = PY(lat0), y1 = PY(lat1);
+  const ns = Math.min(8, Math.max(0.08, Math.min(bw / Math.max(1, x1 - x0), bh / Math.max(1, y1 - y0)) * 0.88));
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const ntx = (box.x0 + box.x1) / 2 - cx * ns;
+  const nty = (box.y0 + box.y1) / 2 - cy * ns;
+  if (anim) flyTo(ns, ntx, nty, 460);
+  else { stopFly(); s = ns; tx = ntx; ty = nty; paint(); }
 }
+function fitCurrentMode(anim) {
+  if (curMode !== 'ALL' && curItems.length) {
+    let minLng = 999, maxLng = -999, minLat = 999, maxLat = -999;
+    curItems.forEach(function(it) {
+      if (it.p.lng < minLng) minLng = it.p.lng;
+      if (it.p.lng > maxLng) maxLng = it.p.lng;
+      if (it.p.lat < minLat) minLat = it.p.lat;
+      if (it.p.lat > maxLat) maxLat = it.p.lat;
+    });
+    const padLng = Math.max(0.06, (maxLng - minLng) * 0.16);
+    const padLat = Math.max(0.05, (maxLat - minLat) * 0.16);
+    fitBounds(minLng - padLng, maxLng + padLng, maxLat + padLat, minLat - padLat, anim);
+  } else {
+    fitBounds(114.40, 115.72, -8.04, -8.88, anim);
+  }
+}
+function frameStop(p, prevP, anim) {
+  const box = visibleMapBox();
+  const bw = Math.max(120, box.x1 - box.x0);
+  const bh = Math.max(120, box.y1 - box.y0);
+  const cxBox = (box.x0 + box.x1) / 2;
+  const cyBox = (box.y0 + box.y1) / 2;
+
+  if (prevP && prevP !== p && uiState === 'peek') {
+    const xA = PX(prevP.lng), yA = PY(prevP.lat);
+    const xB = PX(p.lng), yB = PY(p.lat);
+    const spanX = Math.abs(xB - xA) + 320;
+    const spanY = Math.abs(yB - yA) + 260;
+    let ns = Math.min(bw / spanX, bh / spanY) * 0.78;
+    ns = Math.min(0.68, Math.max(0.16, ns));
+    const cx = xB * 0.65 + xA * 0.35;
+    const cy = yB * 0.65 + yA * 0.35;
+    const ntx = cxBox - cx * ns;
+    const nty = cyBox - cy * ns;
+    if (anim) flyTo(ns, ntx, nty, 460); else { s = ns; tx = ntx; ty = nty; paint(); }
+    return;
+  }
+
+  const targetScale = uiState === 'sheet' ? Math.max(s, 0.42) : Math.min(0.55, Math.max(s, 0.34));
+  const ns = Math.min(1.2, Math.max(0.24, targetScale));
+  const ntx = cxBox - PX(p.lng) * ns;
+  const nty = cyBox - PY(p.lat) * ns;
+  if (anim) flyTo(ns, ntx, nty, 420); else { s = ns; tx = ntx; ty = nty; paint(); }
+}
+
 function zoomAt(cx, cy, f) {
   stopFly();
-  const ns = Math.min(8, Math.max(0.05, s * f));
+  const ns = Math.min(8, Math.max(0.06, s * f));
   const k = ns / s;
-  tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns; render();
+  tx = cx - (cx - tx) * k;
+  ty = cy - (cy - ty) * k;
+  s = ns;
+  render();
 }
-const pointers = new Map(); let moved = 0, pinchD = 0, downPt = null;
+
+function buildItems(mode) {
+  if (mode !== 'ALL') {
+    return TOURS[mode].map(function(st, i) {
+      const p = PTS.find(function(q){ return q.n === st[1]; });
+      const parts = st[0].split('·');
+      return { label: st[0], day: parts[0] || '', shortName: parts[1] || p.n, p: p, idx: i };
+    }).filter(function(it){ return !!it.p; });
+  }
+  return PTS.filter(function(p){ return !isHotelPt(p); }).map(function(p, i) {
+    return { label: p.n, day: p.tag || '', shortName: p.n, p: p, idx: i };
+  });
+}
+
+function updateMapOverlays() {
+  const isPlan = curMode !== 'ALL';
+  document.body.classList.toggle('plan-on', isPlan);
+  document.body.classList.toggle('all-on', !isPlan);
+
+  const seqMap = {};
+  if (isPlan) {
+    curItems.forEach(function(it, idx) {
+      if (!seqMap[it.p.n]) seqMap[it.p.n] = [];
+      seqMap[it.p.n].push(idx + 1);
+    });
+  }
+
+  const activeP = (uiState === 'sheet' && sheetStack.length) ? sheetStack[sheetStack.length - 1].p : (curItems[curIdx] ? curItems[curIdx].p : null);
+  const prevP = (isPlan && prevIdx >= 0 && curItems[prevIdx]) ? curItems[prevIdx].p : null;
+
+  PTS.forEach(function(p) {
+    const seqs = seqMap[p.n];
+    const inPlan = isPlan && (!!seqs || !!(planOf(p, curMode) && planOf(p, curMode).pd));
+    p.el.classList.toggle('inplan', inPlan);
+    p.el.classList.toggle('bgpt', isPlan && !inPlan && !isHotelPt(p));
+    p.el.classList.toggle('tourhide', isPlan && !inPlan && isHotelPt(p));
+    p.el.classList.toggle('active', activeP === p);
+    p.el.classList.toggle('prev', !!(prevP && prevP === p && activeP !== p));
+    p.el.classList.toggle('hasgap', hasRealGap(p));
+
+    const dot = p.el.querySelector('.dot');
+    const num = p.el.querySelector('.num');
+    if (isPlan && seqs) {
+      num.textContent = seqs.length > 1 ? (seqs[0] + '/' + seqs[seqs.length - 1]) : String(seqs[0]);
+      dot.classList.toggle('multi', seqs.length > 1);
+    } else if (isPlan && inPlan) {
+      num.textContent = '宿';
+      dot.classList.remove('multi');
+    } else {
+      num.textContent = '';
+      dot.classList.remove('multi');
+    }
+  });
+
+  if (isPlan && curItems.length > 1) {
+    routeLineFull.setAttribute('points', curItems.map(function(it){ return PX(it.p.lng) + ',' + PY(it.p.lat); }).join(' '));
+    if (prevP && activeP && prevP !== activeP) {
+      routeLineLeg.setAttribute('points', PX(prevP.lng) + ',' + PY(prevP.lat) + ' ' + PX(activeP.lng) + ',' + PY(activeP.lat));
+    } else {
+      routeLineLeg.setAttribute('points', '');
+    }
+  } else {
+    routeLineFull.setAttribute('points', '');
+    routeLineLeg.setAttribute('points', '');
+  }
+}
+
+const carousel = document.getElementById('carousel');
+const metaPill = document.getElementById('metaPill');
+const reopenPill = document.getElementById('reopenPill');
+const prevStopBtn = document.getElementById('prevStop');
+const nextStopBtn = document.getElementById('nextStop');
+
+function renderCarousel() {
+  carousel.innerHTML = '';
+  const isPlan = curMode !== 'ALL';
+  curItems.forEach(function(it, i) {
+    const p = it.p;
+    const pe = isPlan ? planOf(p, curMode) : planOf(p, 'A');
+    const card = document.createElement('div');
+    card.className = 'pcard';
+    card.dataset.idx = i;
+
+    let thumbHTML = '';
+    if (p.img) {
+      thumbHTML = '<div class="thumb"><img src="' + p.img + '" alt="" loading="lazy"' + (p.imgtop ? ' style="object-position:top"' : '') + '>' + (isPlan ? '<span class="seqbadge">' + (i + 1) + '</span>' : '') + '</div>';
+    } else {
+      thumbHTML = '<div class="thumb">' + (isPlan ? '<span class="seqbadge">' + (i + 1) + '</span>' : '') + '<div class="daybig">' + (it.day || p.tag || '点位') + '</div><div class="daysub">' + (isPlan ? '第' + (i + 1) + '站' : '点击看详情') + '</div></div>';
+    }
+
+    const dpText = isPlan ? ('第 ' + (i + 1) + ' 站 · ' + it.day) : (p.tag || '地点');
+    const wx = WX[p.n] ? '<span class="tpill wx">' + WX[p.n] + '</span>' : '';
+    const statusPill = isPlan ? ('<span class="tpill' + (p.tagok ? ' ok' : '') + '">' + p.tag + '</span>') : '';
+    const summary = (isPlan && pe && pe.plan) ? pe.plan.replace(/^行程 · (Plan [A-D]：)?/, '') : p.d;
+    const gapHTML = hasRealGap(p) ? '<div class="gapline">' + p.gap + '</div>' : '';
+
+    card.innerHTML = thumbHTML +
+      '<div class="info">' +
+        '<div class="row1"><span class="dpill">' + dpText + '</span>' + statusPill + wx + '</div>' +
+        '<div class="row2"><h3>' + p.n + '</h3><span class="more">详情 ›</span></div>' +
+        '<div class="desc">' + summary + '</div>' +
+        gapHTML +
+      '</div>';
+
+    card.addEventListener('click', function() {
+      if (curIdx !== i) selectIndex(i, true, true);
+      openSheetForPlace(p, i);
+    });
+    carousel.appendChild(card);
+  });
+  updateDockMeta();
+}
+
+function updateDockMeta() {
+  const total = curItems.length;
+  const it = curItems[curIdx];
+  const title = PLAN_TITLES[curMode];
+  metaPill.innerHTML = '<span>' + title + '</span><span class="sep">|</span><span>' + (curIdx + 1) + ' / ' + total + '</span><span class="sub">左右划换站</span>';
+  reopenPill.textContent = it ? ('查看 ' + (curMode !== 'ALL' ? ('第 ' + (curIdx + 1) + '/' + total + ' 站 · ') : '') + it.p.n + ' ▲') : '查看卡片 ▲';
+  prevStopBtn.disabled = curIdx <= 0;
+  nextStopBtn.disabled = curIdx >= total - 1;
+}
+
+function scrollCarouselTo(idx, smooth) {
+  const card = carousel.children[idx];
+  if (!card) return;
+  syncLock = true;
+  const left = card.offsetLeft - (carousel.clientWidth - card.offsetWidth) / 2;
+  carousel.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+  clearTimeout(scrollCarouselTo._t);
+  scrollCarouselTo._t = setTimeout(function(){ syncLock = false; }, smooth ? 420 : 60);
+}
+
+function selectIndex(idx, doScroll, doFrame) {
+  if (idx < 0 || idx >= curItems.length) return;
+  const oldIdx = curIdx;
+  if (idx !== oldIdx) prevIdx = oldIdx;
+  curIdx = idx;
+  updateDockMeta();
+  updateMapOverlays();
+  if (doScroll) scrollCarouselTo(idx, true);
+  if (doFrame) {
+    const prevP = (prevIdx >= 0 && curItems[prevIdx]) ? curItems[prevIdx].p : null;
+    frameStop(curItems[idx].p, prevP, true);
+  }
+}
+
+let scrollTimer = null;
+function syncFromCarouselScroll() {
+  if (syncLock || uiState !== 'peek' || !carousel.children.length) return;
+  const center = carousel.scrollLeft + carousel.clientWidth / 2;
+  let best = curIdx, bestD = Infinity;
+  for (let i = 0; i < carousel.children.length; i++) {
+    const c = carousel.children[i];
+    const cMid = c.offsetLeft + c.offsetWidth / 2;
+    const d = Math.abs(cMid - center);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  if (best !== curIdx) selectIndex(best, false, true);
+}
+carousel.addEventListener('scroll', function() {
+  if (syncLock) return;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(syncFromCarouselScroll, 95);
+}, { passive: true });
+if ('onscrollend' in window) {
+  carousel.addEventListener('scrollend', function(){
+    clearTimeout(scrollTimer);
+    syncFromCarouselScroll();
+  });
+}
+
+const sheet = document.getElementById('sheet');
+const sheetHeader = document.getElementById('sheetHeader');
+const sheetBody = document.getElementById('sheetBody');
+
+function sheetYForDetent(detent) {
+  if (isDesktop()) return 0;
+  const sh = sheet.offsetHeight || Math.round(window.innerHeight * 0.92);
+  if (detent === 'full') return 0;
+  const halfOffset = Math.max(140, Math.round(window.innerHeight * 0.36) - Math.round(window.innerHeight * 0.08));
+  return Math.min(sh - 220, halfOffset);
+}
+function applySheetTransform() {
+  if (isDesktop()) {
+    sheet.style.transform = '';
+    document.body.classList.remove('sheet-full');
+    return;
+  }
+  if (uiState !== 'sheet') {
+    sheet.style.transform = 'translateY(105%)';
+    document.body.classList.remove('sheet-full');
+  } else {
+    const y = sheetYForDetent(sheetDetent);
+    sheet.style.transform = 'translateY(' + y + 'px)';
+    document.body.classList.toggle('sheet-full', sheetDetent === 'full');
+  }
+}
+function setUIState(nextState, detent) {
+  uiState = nextState;
+  if (detent) sheetDetent = detent;
+  document.body.classList.toggle('state-map', uiState === 'map');
+  document.body.classList.toggle('state-peek', uiState === 'peek');
+  document.body.classList.toggle('state-sheet', uiState === 'sheet');
+  sheet.setAttribute('aria-hidden', uiState === 'sheet' ? 'false' : 'true');
+  applySheetTransform();
+  updateMapOverlays();
+}
+
+function bannerHTML(p) {
+  let h = '';
+  const pe = planOf(p);
+  if (pe && pe.plan) h += '<div class="callout plan">' + pe.plan + '</div>';
+  if (p.gap) h += '<div class="callout gap">' + p.gap + '</div>';
+  if (p.img) {
+    h += '<a class="banner" href="' + (p.full || p.img) + '" target="_blank" rel="noopener"><img src="' + p.img + '" alt=""' + (p.imgtop ? ' style="object-position:top"' : '') + '><div class="cap"><b>' + (p.cap || '景点照片 · 点开看大图') + '</b><span>' + p.credit + '</span></div></a>';
+  }
+  if (p.hotels) {
+    h += '<div class="rksec"><div class="rktitle">本区酒店排名 · 点名字直接查看</div><div style="margin:0 0 8px"><button class="rkbtn on" onclick="rankMode(this,\'' + p.n + '\',\'rep\')">按口碑</button><button class="rkbtn" onclick="rankMode(this,\'' + p.n + '\',\'dist\')">按距离</button></div><div id="rklist">' + rankListHTML(p, 'rep') + '</div></div>';
+  }
+  if (p.links) {
+    p.links.forEach(function(po) {
+      const isXhs = po.url.indexOf('xiaohongshu.com') >= 0;
+      const icClass = isXhs ? 'ic' : 'ic web';
+      const icText = isXhs ? '小红书' : '网站';
+      const subText = isXhs ? '点开看博主原文和实拍图（国内可打开）' : '点开看酒店网站 · 对比房型和价格';
+      h += '<a class="banner post" href="' + po.url + '" target="_blank" rel="noopener"><div class="cap"><div class="' + icClass + '">' + icText + '</div><div><b>' + po.t + '</b><span>' + subText + '</span></div></div></a>';
+    });
+  }
+  if (p.posts) {
+    p.posts.forEach(function(po) {
+      h += '<a class="banner post" href="' + po.url + '" target="_blank" rel="noopener"><div class="cap"><div class="ic">小红书</div><div><b>' + po.t + '</b><span>点开看博主原文和实拍图（国内可打开）</span></div></div></a>';
+    });
+  }
+  h += '<div class="banner note"><b>说明</b><p>' + p.d + '</p></div>';
+  h += distSection(p);
+  return h;
+}
+
+function renderSheetContent() {
+  if (!sheetStack.length) return;
+  const top = sheetStack[sheetStack.length - 1];
+  const p = top.p;
+  const backItem = sheetStack.length > 1 ? sheetStack[sheetStack.length - 2] : null;
+  const pe = planOf(p);
+  const wx = WX[p.n] ? '<span class="tag wx">' + WX[p.n] + '</span>' : '';
+  const dayBadge = (curMode !== 'ALL' && pe && pe.pd) ? '<span class="tag day">' + pe.pd + '</span>' : '';
+
+  let navHTML = '';
+  if (!backItem && top.stopIdx >= 0 && curItems.length > 1) {
+    navHTML = '<div class="shNav">' +
+      '<button class="shNavBtn" id="shPrev"' + (top.stopIdx <= 0 ? ' disabled' : '') + '>‹ 上一站</button>' +
+      '<span class="shNavPos">' + PLAN_TITLES[curMode] + ' · ' + (top.stopIdx + 1) + ' / ' + curItems.length + '</span>' +
+      '<button class="shNavBtn" id="shNext"' + (top.stopIdx >= curItems.length - 1 ? ' disabled' : '') + '>下一站 ›</button>' +
+    '</div>';
+  }
+
+  sheetHeader.innerHTML = '<div class="grabber"></div>' +
+    '<div class="shTop">' +
+      (backItem ? '<button class="shBack" id="shBack">← ' + backItem.p.n + '</button>' : '') +
+      '<h2>' + p.n + '</h2>' +
+      '<button class="shClose" id="shClose" aria-label="收起详情">✕</button>' +
+    '</div>' +
+    '<div class="shTags"><span class="tag' + (p.tagok ? ' ok' : '') + '">' + p.tag + '</span>' + dayBadge + wx + '</div>' +
+    navHTML;
+
+  sheetBody.innerHTML = bannerHTML(p);
+  sheetBody.scrollTop = 0;
+
+  document.getElementById('shClose').onclick = closeSheet;
+  const bk = document.getElementById('shBack');
+  if (bk) bk.onclick = function() {
+    sheetStack.pop();
+    renderSheetContent();
+    updateMapOverlays();
+    frameStop(sheetStack[sheetStack.length - 1].p, null, true);
+  };
+  const sp = document.getElementById('shPrev');
+  const sn = document.getElementById('shNext');
+  if (sp) sp.onclick = function() {
+    if (top.stopIdx > 0) {
+      selectIndex(top.stopIdx - 1, true, false);
+      sheetStack = [{ p: curItems[curIdx].p, stopIdx: curIdx }];
+      renderSheetContent();
+      updateMapOverlays();
+      frameStop(curItems[curIdx].p, null, true);
+    }
+  };
+  if (sn) sn.onclick = function() {
+    if (top.stopIdx < curItems.length - 1) {
+      selectIndex(top.stopIdx + 1, true, false);
+      sheetStack = [{ p: curItems[curIdx].p, stopIdx: curIdx }];
+      renderSheetContent();
+      updateMapOverlays();
+      frameStop(curItems[curIdx].p, null, true);
+    }
+  };
+}
+
+function openSheetForPlace(p, stopIdx) {
+  sheetStack = [{ p: p, stopIdx: typeof stopIdx === 'number' ? stopIdx : -1 }];
+  sheetDetent = 'half';
+  renderSheetContent();
+  setUIState('sheet', 'half');
+  frameStop(p, null, true);
+}
+function closeSheet() {
+  sheetStack = [];
+  setUIState('peek');
+  scrollCarouselTo(curIdx, false);
+  if (curItems[curIdx]) frameStop(curItems[curIdx].p, null, true);
+}
+window.goHotel = function(n) {
+  const hp = PTS.find(function(q){ return q.n === n; });
+  if (!hp) return;
+  if (uiState === 'sheet' && sheetStack.length) {
+    sheetStack.push({ p: hp, stopIdx: -1 });
+    renderSheetContent();
+    updateMapOverlays();
+    frameStop(hp, null, true);
+  } else {
+    openSheetForPlace(hp, -1);
+  }
+};
+
+let dragActive = false, dragStartY = 0, dragStartOffset = 0, dragCurOffset = 0, dragStartT = 0;
+function startSheetDrag(clientY) {
+  if (isDesktop() || uiState !== 'sheet') return;
+  dragActive = true;
+  dragStartY = clientY;
+  dragStartOffset = sheetYForDetent(sheetDetent);
+  dragCurOffset = dragStartOffset;
+  dragStartT = performance.now();
+  sheet.classList.add('dragging');
+}
+function moveSheetDrag(clientY) {
+  if (!dragActive) return;
+  const dy = clientY - dragStartY;
+  const maxDown = sheet.offsetHeight || window.innerHeight;
+  dragCurOffset = Math.max(0, Math.min(maxDown, dragStartOffset + dy));
+  sheet.style.transform = 'translateY(' + dragCurOffset + 'px)';
+}
+function endSheetDrag() {
+  if (!dragActive) return;
+  dragActive = false;
+  sheet.classList.remove('dragging');
+  const dt = Math.max(1, performance.now() - dragStartT);
+  const dy = dragCurOffset - dragStartOffset;
+  const vel = dy / dt;
+  const halfY = sheetYForDetent('half');
+
+  if (vel > 0.55 || dragCurOffset > halfY + 120) {
+    if (sheetDetent === 'full' && dragCurOffset < halfY + 130 && vel < 0.9) {
+      sheetDetent = 'half';
+      applySheetTransform();
+      if (sheetStack.length) frameStop(sheetStack[sheetStack.length - 1].p, null, true);
+    } else {
+      closeSheet();
+    }
+  } else if (vel < -0.45 || dragCurOffset < halfY * 0.52) {
+    sheetDetent = 'full';
+    applySheetTransform();
+  } else {
+    sheetDetent = 'half';
+    applySheetTransform();
+    if (sheetStack.length) frameStop(sheetStack[sheetStack.length - 1].p, null, true);
+  }
+}
+
+sheetHeader.addEventListener('pointerdown', function(e) {
+  if (e.target.closest('button')) return;
+  sheetHeader.setPointerCapture(e.pointerId);
+  startSheetDrag(e.clientY);
+});
+sheetHeader.addEventListener('pointermove', function(e) { if (dragActive) moveSheetDrag(e.clientY); });
+sheetHeader.addEventListener('pointerup', endSheetDrag);
+sheetHeader.addEventListener('pointercancel', endSheetDrag);
+
+let bodyTouchStartY = 0, bodyDragging = false;
+sheetBody.addEventListener('touchstart', function(e) {
+  if (isDesktop() || uiState !== 'sheet') return;
+  bodyTouchStartY = e.touches[0].clientY;
+  bodyDragging = false;
+}, { passive: true });
+sheetBody.addEventListener('touchmove', function(e) {
+  if (isDesktop() || uiState !== 'sheet') return;
+  const y = e.touches[0].clientY;
+  const dy = y - bodyTouchStartY;
+  if (!bodyDragging && sheetBody.scrollTop <= 0 && dy > 10) {
+    bodyDragging = true;
+    startSheetDrag(y);
+  }
+  if (bodyDragging) {
+    e.preventDefault();
+    moveSheetDrag(y);
+  }
+}, { passive: false });
+sheetBody.addEventListener('touchend', function() {
+  if (bodyDragging) { bodyDragging = false; endSheetDrag(); }
+});
+
+const pointers = new Map();
+let moved = 0, pinchD = 0, downPt = null;
 view.addEventListener('pointerdown', function(e) {
   stopFly();
   if (pointers.size === 0) downPt = e.target.closest('.pt');
   view.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
-  if (pointers.size === 2) { const p = [...pointers.values()]; pinchD = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]); }
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved = 0;
+  if (pointers.size === 2) {
+    const p = [...pointers.values()];
+    pinchD = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+  }
   view.classList.add('grabbing');
 });
 view.addEventListener('pointermove', function(e) {
@@ -452,90 +1205,114 @@ view.addEventListener('pointermove', function(e) {
   const prev = pointers.get(e.pointerId);
   const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 1) { tx += dx; ty += dy; moved += Math.abs(dx) + Math.abs(dy); render(); }
-  else if (pointers.size === 2) {
+  if (pointers.size === 1) {
+    tx += dx; ty += dy;
+    moved += Math.abs(dx) + Math.abs(dy);
+    render();
+  } else if (pointers.size === 2) {
     const p = [...pointers.values()];
-    const d = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]);
-    const mx = (p[0][0]+p[1][0])/2, my = (p[0][1]+p[1][1])/2;
+    const d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+    const mx = (p[0][0] + p[1][0]) / 2, my = (p[0][1] + p[1][1]) / 2;
     if (pinchD > 0) zoomAt(mx, my, d / pinchD);
-    pinchD = d; moved += 10;
+    pinchD = d;
+    moved += 10;
   }
 });
 function endPointer(e) {
-  const wasTap = pointers.size === 1 && moved < 6;
+  const wasTap = pointers.size === 1 && moved < 7;
   pointers.delete(e.pointerId);
   if (pointers.size === 0) view.classList.remove('grabbing');
-  if (wasTap && downPt) {
-    const p = PTS.find(function(q){ return q.n === downPt.dataset.name; });
-    if (p) focusPlace(p);
+  if (wasTap) {
+    if (downPt) {
+      const p = PTS.find(function(q){ return q.n === downPt.dataset.name; });
+      if (p) handlePinTap(p);
+    } else {
+      if (uiState === 'sheet') closeSheet();
+      else if (uiState === 'peek') setUIState('map');
+      else setUIState('peek');
+    }
   }
   if (pointers.size === 0) downPt = null;
 }
 view.addEventListener('pointerup', endPointer);
 view.addEventListener('pointercancel', endPointer);
-view.addEventListener('wheel', function(e){ e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
-view.addEventListener('dblclick', function(e){ if (!e.target.closest('.pt')) zoomAt(e.clientX, e.clientY, 1.7); });
-document.getElementById('zin').onclick = function(){ zoomAt(view.clientWidth/2, view.clientHeight/2, 1.45); };
-document.getElementById('zout').onclick = function(){ zoomAt(view.clientWidth/2, view.clientHeight/2, 0.69); };
-document.getElementById('zfit').onclick = function(){ unfocus(); };
-
-const panel = document.getElementById('panel');
-function bannerHTML(p) {
-  let h = '';
-  if (p.img) h += '<a class="banner" href="' + (p.full || p.img) + '"><img src="' + p.img + '" alt=""' + (p.imgtop ? ' style="object-position:top"' : '') + '><div class="cap"><b>' + (p.cap || '景点照片 · 点开看大图') + '</b><span>' + p.credit + '</span></div></a>';
-  const pe = planOf(p);
-  if (pe && pe.plan) h += '<div style="background:#e9f7ec;border:1.5px solid #3d9e4d;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700;line-height:1.5">' + pe.plan + '</div>';
-  if (p.gap) h += '<div style="background:#fff7e6;border:1.5px solid #d97706;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700;line-height:1.5">' + p.gap + '</div>';
-  if (p.hotels) { h += '<div style="font-weight:700;margin:10px 0 2px">本区酒店排名 · 点名字直接跳到那家</div><div style="margin:5px 0 7px"><button class="rkbtn on" onclick="rankMode(this,\'' + p.n + '\',\'rep\')">按口碑</button><button class="rkbtn" onclick="rankMode(this,\'' + p.n + '\',\'dist\')">按距离</button></div><div id="rklist">' + rankListHTML(p, 'rep') + '</div>'; }
-  if (p.links) p.links.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '" target="_blank" rel="noopener"><div class="cap"><div class="ic">网站</div><div><b>' + po.t + '</b><span>点开看酒店网站 · 对比房型和价格</span></div></div></a>'; });
-  if (p.posts) p.posts.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '"><div class="cap"><div class="ic">小红书</div><div><b>' + po.t + '</b><span>点开看博主原文和实拍图（国内可打开）</span></div></div></a>'; });
-  h += '<div class="banner note"><b>说明</b><p>' + p.d + '</p></div>';
-  h += distSection(p);
-  return h;
-}
-function panelHTML(p) {
-  return '<div class="head"><h2>' + p.n + '</h2><span class="tag' + (p.tagok ? ' ok' : '') + '">' + p.tag + '</span>' + (WX[p.n] ? '<span class="tag wx">' + WX[p.n] + '</span>' : '') + '<button class="x" id="px">✕</button></div>' + bannerHTML(p);
-}
-function focusPlace(p) {
-  curFocusP = p;
-  document.body.classList.remove('art');
-  document.body.classList.add('focus');
-  panel.className = 'place';
-  ptEls.forEach(function(el){ el.classList.toggle('sel', el.dataset.name === p.n); });
-  panel.innerHTML = panelHTML(p);
-  panel.scrollTop = 0;
-  document.getElementById('px').onclick = unfocus;
-  setTimeout(function(){
-    const vw = view.clientWidth, vh = view.clientHeight;
-    flyTo(0.85, vw / 2 - PX(p.lng) * 0.85, vh / 2 - PY(p.lat) * 0.85);
-  }, 60);
-}
-window.goHotel = function(n){ var p = PTS.find(function(q){ return q.n === n; }); if (p) focusPlace(p); };
-function unfocus() {
-  curFocusP = null;
-  document.body.classList.remove('focus'); document.body.classList.remove('art');
-  panel.className = ''; panel.innerHTML = '';
-  ptEls.forEach(function(el){ el.classList.remove('sel'); });
-  setTimeout(function(){ fit(true); }, 60);
-}
-const pc = document.getElementById('placeChips');
-document.querySelectorAll('.planbtn').forEach(function(btn){ btn.addEventListener('click', function(){ planBtn(btn.dataset.plan); }); });
-applyPlan();
-document.getElementById('zregion').onclick = function(){ location.href = 'surabaya.html'; };
-pc.innerHTML = '<span class="lab">地点</span>';
-const allBtn = document.createElement('button');
-allBtn.className = 'chipbtn'; allBtn.textContent = '全图';
-allBtn.onclick = unfocus;
-pc.appendChild(allBtn);
-PTS.forEach(function(p){
-  if (p.tag === '酒店候选' || p.tag === '已排除') return;
-  const b = document.createElement('button');
-  b.className = 'chipbtn'; b.textContent = p.n;
-  b.onclick = function(){ focusPlace(p); };
-  pc.appendChild(b);
+view.addEventListener('wheel', function(e){
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.89);
+}, { passive: false });
+view.addEventListener('dblclick', function(e){
+  if (!e.target.closest('.pt')) zoomAt(e.clientX, e.clientY, 1.6);
 });
-window.addEventListener('resize', function(){ if (!document.body.classList.contains('focus')) fit(false); });
-fit(false);
+
+function handlePinTap(p) {
+  if (curItems[curIdx] && curItems[curIdx].p === p) {
+    if (uiState === 'peek') { openSheetForPlace(p, curIdx); return; }
+    if (uiState === 'map') { setUIState('peek'); return; }
+  }
+  const idx = curItems.findIndex(function(it){ return it.p === p; });
+  if (idx >= 0) {
+    if (uiState === 'sheet') {
+      selectIndex(idx, true, false);
+      openSheetForPlace(p, idx);
+    } else if (uiState === 'peek' && idx === curIdx) {
+      openSheetForPlace(p, idx);
+    } else {
+      setUIState('peek');
+      selectIndex(idx, true, true);
+    }
+  } else {
+    openSheetForPlace(p, -1);
+  }
+}
+
+function setMode(mode, animateFit) {
+  curMode = mode;
+  curItems = buildItems(mode);
+  curIdx = 0;
+  prevIdx = -1;
+  sheetStack = [];
+  document.querySelectorAll('#planpills .ppill').forEach(function(btn) {
+    btn.classList.toggle('on', btn.dataset.mode === mode);
+  });
+  setUIState('peek');
+  renderCarousel();
+  scrollCarouselTo(0, false);
+  updateMapOverlays();
+  fitCurrentMode(animateFit);
+}
+
+document.querySelectorAll('#planpills .ppill').forEach(function(btn) {
+  btn.addEventListener('click', function(){ setMode(btn.dataset.mode, true); });
+});
+document.getElementById('btnSurabaya').onclick = function(){ location.href = 'surabaya.html'; };
+document.getElementById('zin').onclick = function(){ zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1.45); };
+document.getElementById('zout').onclick = function(){ zoomAt(view.clientWidth / 2, view.clientHeight / 2, 0.69); };
+document.getElementById('zfit').onclick = function(){ fitCurrentMode(true); };
+reopenPill.onclick = function(){ setUIState('peek'); scrollCarouselTo(curIdx, false); };
+const dockEl = document.getElementById('dock');
+let dockSX = 0, dockSY = 0;
+dockEl.addEventListener('touchstart', function(e) {
+  if (e.touches.length !== 1) return;
+  dockSX = e.touches[0].clientX; dockSY = e.touches[0].clientY;
+}, { passive: true });
+dockEl.addEventListener('touchend', function(e) {
+  if (!e.changedTouches.length || uiState !== 'peek') return;
+  const dx = e.changedTouches[0].clientX - dockSX;
+  const dy = e.changedTouches[0].clientY - dockSY;
+  if (Math.abs(dy) > 42 && Math.abs(dy) > Math.abs(dx) * 1.45) {
+    if (dy < 0 && curItems[curIdx]) openSheetForPlace(curItems[curIdx].p, curIdx);
+    else if (dy > 0) setUIState('map');
+  }
+}, { passive: true });
+prevStopBtn.onclick = function(){ if (curIdx > 0) selectIndex(curIdx - 1, true, true); };
+nextStopBtn.onclick = function(){ if (curIdx < curItems.length - 1) selectIndex(curIdx + 1, true, true); };
+
+window.addEventListener('resize', function() {
+  applySheetTransform();
+  if (uiState !== 'sheet') fitCurrentMode(false);
+});
+
+setMode('A', false);
 </script>
 </body>
 </html>
