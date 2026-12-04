@@ -102,6 +102,7 @@
   <button id="zout" aria-label="缩小">－</button>
   <button id="zfit" class="fit">全景</button>
   <button id="zplan" class="wide">行程</button>
+  <button id="zregion" class="wide">泗水 →</button>
 </div>
 
 <div id="chips">
@@ -382,6 +383,7 @@ function unfocus() {
 }
 const pc = document.getElementById('placeChips');
 document.getElementById('zplan').addEventListener('click', function(){ const on = document.body.classList.toggle('planmode'); this.classList.toggle('on', on); this.textContent = on ? '行程 ✓' : '行程'; });
+document.getElementById('zregion').onclick = function(){ location.href = 'surabaya.html'; };
 pc.innerHTML = '<span class="lab">地点</span>';
 const allBtn = document.createElement('button');
 allBtn.className = 'chipbtn'; allBtn.textContent = '全图';

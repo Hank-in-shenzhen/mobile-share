@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>泗水·东爪哇行程图 · 点地名看详情</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef2f5; color: #1a1a1a; }
+  #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: #eef2f5; transition: width .45s ease, height .45s ease; }
+  #view.grabbing { cursor: grabbing; }
+  body.focus #view { height: 37%; }
+  @media (orientation: landscape) and (min-width: 640px) {
+    body.focus #view { height: 100%; width: 44%; }
+  }
+  #world { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+  svg.land { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .sea-label { position: absolute; color: #8fa6b5; letter-spacing: .35em; white-space: nowrap; font-size: 15px; transform: translate(-50%,-50%); pointer-events: none; }
+  .isle-label { position: absolute; color: #7c8a6d; white-space: nowrap; font-size: 15px; transform: translate(-50%,-50%); pointer-events: none; }
+  .pt { position: absolute; transform-origin: 0 0; cursor: pointer; -webkit-tap-highlight-color: transparent; z-index: 1; }
+  .pt.place { z-index: 3; }
+  .pt.sel { z-index: 5; }
+  .pt .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+  .pt.sel .dot { box-shadow: 0 0 0 5px rgba(37,99,235,.35), 0 1px 5px rgba(0,0,0,.35); }
+  .pt .nm { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: #22303d; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 4px #fff, 0 1px 2px #fff; }
+  .pt.ll .nm { left: auto; right: 11px; }
+  .pt.low .nm { left: 50%; right: auto; top: 11px; transform: translateX(-50%); }
+  .pt.high .nm { left: 50%; right: auto; top: auto; bottom: 30px; transform: translateX(-50%); }
+  .pt.sel .nm { color: #2563eb; }
+  .c-blue .dot { background: #2563eb; } .c-purple .dot { background: #9b59d0; }
+  .c-gray .dot { background: #8a8a8a; } .c-teal .dot { background: #0e9594; }
+  .c-orange .dot { background: #d97706; }
+  .c-red .dot { background: #e11d48; }
+  .chip { position: fixed; z-index: 10; background: rgba(255,255,255,.94); border: 1px solid #dde3e8; border-radius: 12px; box-shadow: 0 2px 10px rgba(20,40,60,.10); }
+  #title { left: 12px; top: 12px; padding: 9px 13px; max-width: 74vw; }
+  #title b { font-size: 14.5px; }
+  #title span { display: block; font-size: 11px; color: #777; margin-top: 2px; }
+  #legend { left: 12px; bottom: 76px; padding: 7px 11px; font-size: 11px; color: #555; line-height: 1.9; }
+  #legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  #zoom { right: 12px; bottom: 76px; display: flex; flex-direction: column; overflow: hidden; }
+  #zoom button { width: 42px; height: 42px; border: 0; background: #fff; font-size: 19px; color: #333; cursor: pointer; }
+  #zoom button + button { border-top: 1px solid #e5eaee; }
+  #zoom button.fit { font-size: 12px; }
+  body.focus #legend, body.focus #zoom { display: none; }
+  #chips { position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid #e2e8ee; }
+  body.focus #chips { display: none; }
+  .chipsrow { display: flex; gap: 7px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0; }
+  .chipsrow::-webkit-scrollbar { display: none; }
+  .chipsrow .lab { flex: 0 0 auto; font-size: 11px; color: #93a1ad; align-self: center; padding-right: 1px; }
+  .chipbtn { flex: 0 0 auto; border: 1px solid #d8e0e8; background: #f6f9fc; color: #22303d; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 20px; cursor: pointer; }
+  .chipbtn:active { background: #e3edff; }
+  .chipbtn.art { background: #fdf3f3; border-color: #f0d9d9; }
+  #panel { position: fixed; z-index: 20; background: #f4f6f8; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); }
+  body.focus #panel.place { display: block; left: 0; right: 0; top: 37%; bottom: 0; border-top: 1px solid #e2e8ee; }
+  #panel.art { display: none; }
+  body.art #panel.art { display: block; left: 0; right: 0; bottom: 0; max-height: 62%; border-top: 1px solid #e2e8ee; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(15,35,55,.18); background: #fff; }
+  @media (orientation: landscape) and (min-width: 640px) {
+    body.focus #panel.place { left: 44%; right: 0; top: 0; bottom: 0; border-top: 0; border-left: 1px solid #e2e8ee; }
+    body.art #panel.art { left: auto; width: 46%; max-height: 100%; border-radius: 0; }
+  }
+  #panel .head { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 11px; }
+  #panel .head h2 { font-size: 17px; }
+  .tag { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 20px; background: #eef1f4; color: #66727e; }
+  .tag.ok { background: #e3edff; color: #2563eb; }
+  #panel .head .x { margin-left: auto; border: 0; background: none; font-size: 19px; color: #98a4af; cursor: pointer; padding: 2px 6px; }
+  .banner { display: block; background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 10px; box-shadow: 0 1px 6px rgba(20,40,60,.10); text-decoration: none; color: inherit; }
+  .banner img { width: 100%; height: auto; max-height: 300px; object-fit: cover; display: block; }
+  .banner .cap { padding: 9px 13px 10px; }
+  .banner .cap b { font-size: 13.5px; display: block; }
+  .banner .cap span { font-size: 11.5px; color: #77828e; display: block; margin-top: 1px; line-height: 1.5; }
+  .banner.post .cap { display: flex; gap: 10px; align-items: center; }
+  .banner.post .ic { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: #ff2e4d; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .banner.note { padding: 11px 13px; }
+  .banner.note b { font-size: 13px; display: block; margin-bottom: 2px; }
+  .banner.note p { font-size: 12.5px; color: #5c6b7a; line-height: 1.6; }
+  .tag.wx { background: #fff4e0; color: #9a6a12; }
+  .drow { padding: 6px 0; border-top: 1px solid #eef1f4; }
+  .drow:first-of-type { border-top: 0; }
+  .drow b { font-size: 12.5px; display: block; margin: 0; }
+  .drow span { font-size: 11.5px; color: #66727e; display: block; margin-top: 1px; line-height: 1.5; }
+  .rkbtn { border: 1px solid #d8e0e8; background: #fff; color: #5c6b7a; font-size: 11.5px; font-weight: 700; padding: 4px 11px; border-radius: 20px; cursor: pointer; margin-right: 6px; }
+  .rkbtn.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .pdbadge { display: none; position: absolute; left: 50%; transform: translateX(-50%); top: -19px; background: #2e7d32; color: #fff; font-size: 10.5px; font-weight: 700; padding: 1.5px 7px; border-radius: 10px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  body.planmode .pt.inplan .pdbadge { display: block; }
+  body.planmode .pt:not(.inplan) { opacity: .28; }
+  #zoom button.wide { width: auto; padding: 0 10px; font-size: 12.5px; font-weight: 700; }
+  #zoom button.wide.on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+</style>
+</head>
+<body>
+<div id="view"><div id="world" data-level="far"></div></div>
+
+<div class="chip" id="title"><b>泗水 · 东爪哇行程图</b><span>点下方地名：图缩到一侧，右边看照片和原文</span></div>
+<div class="chip" id="legend">
+  <i style="background:#2563eb"></i>已定&ensp;<i style="background:#8a8a8a"></i>新候选 / 其他<br>
+  <i style="background:#e11d48"></i>酒店
+</div>
+<div class="chip" id="zoom">
+  <button id="zin" aria-label="放大">＋</button>
+  <button id="zout" aria-label="缩小">－</button>
+  <button id="zfit" class="fit">全景</button>
+  <button id="zplan" class="wide">行程</button>
+  <button id="zregion" class="wide">← 巴厘岛</button>
+</div>
+
+<div id="chips">
+  <div class="chipsrow" id="placeChips"></div>
+</div>
+
+<div id="panel"></div>
+
+<script>
+const world = document.getElementById('world');
+const view = document.getElementById('view');
+const PX = lng => (lng - 112.55) * 6000;
+const PY = lat => (-7.05 - lat) * 6000;
+
+const JAVA = [[112.5500,-8.1500],[112.5500,-7.0500],[112.5853,-7.0500],[112.6253,-7.1777],[112.6505,-7.2211],[112.7513,-7.2645],[112.7945,-7.3045],[112.7837,-7.4312],[112.7945,-7.5527],[113.0141,-7.6569],[113.2481,-7.7176],[113.4500,-7.7233],[113.4500,-8.1500]];
+const MADURA = [[113.4500,-7.0500],[113.4500,-7.2177],[113.1977,-7.2177],[113.1653,-7.2073],[113.1401,-7.2073],[113.1257,-7.2246],[113.0393,-7.2125],[112.7621,-7.1396],[112.7261,-7.0736],[112.7401,-7.0500]];
+const landSvgs = []; const labelDefs = [];
+function land(pts, label, lx, ly) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'land'); svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  p.setAttribute('points', pts.map(function(q){ return PX(q[0])+','+PY(q[1]); }).join(' '));
+  p.setAttribute('fill', '#e7ecdd'); p.setAttribute('stroke', '#a9b494'); p.setAttribute('stroke-width', '3');
+  p.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.appendChild(p); world.appendChild(svg); landSvgs.push(svg);
+  const el = document.createElement('div'); el.className = 'isle-label'; el.textContent = label;
+  world.appendChild(el); labelDefs.push({ el: el, lng: lx, lat: ly });
+}
+land(JAVA, '东 爪 哇', 113.05, -7.75);
+land(MADURA, '马 都 拉 岛', 113.05, -7.14);
+const sea = document.createElement('div'); sea.className = 'sea-label'; sea.textContent = '马 都 拉 海 峡';
+world.appendChild(sea); labelDefs.push({ el: sea, lng: 112.95, lat: -7.24 });
+
+
+const DIST = {};
+const WX = {'Bromo 火山':'看天吃饭','马达卡里普拉瀑布':'看天吃饭'};
+const PENIDA_HOTELS = [];
+const PENIDA_HARBOURS = [];
+const PENIDA_ATTR = [];
+const CANGGU_RANKED = [];
+const CANGGU_ALL = [];
+const UBUD_HOTELS = [];
+const UBUD_ATTR = [];
+const RANK_ATTRS = {};
+function distVal(a, b) { return DIST[a + '|' + b] || DIST[b + '|' + a] || null; }
+function fmtMin(m) {
+  if (m < 60) return '约' + m + '分钟';
+  if (m >= 180) return '约' + (Math.round(m / 6) / 10) + '小时';
+  var h = Math.floor(m / 60), r = m % 60;
+  return '约' + h + '小时' + (r ? r + '分钟' : '');
+}
+function distLine(a, b) {
+  var v = distVal(a, b); if (!v) return '';
+  return v[0] + ' 公里 · 开车' + fmtMin(v[1]) + ' · 摩托' + fmtMin(v[2]) + ' · 步行' + fmtMin(v[3]);
+}
+function distAvg(hotel, attrs) {
+  var vals = [];
+  attrs.forEach(function(a){ var v = distVal(hotel, a); if (v) vals.push(v[1]); });
+  if (!vals.length) return null;
+  return Math.round(vals.reduce(function(x, y){ return x + y; }, 0) / vals.length);
+}
+function distSection(p) {
+  var t = null;
+  if (PENIDA_ATTR.indexOf(p.n) >= 0) t = { title: '离酒店多远 · 离码头多远', names: PENIDA_HOTELS.concat(PENIDA_HARBOURS), penida: 1 };
+  else if (PENIDA_HOTELS.indexOf(p.n) >= 0) t = { title: '离景点多远 · 离码头多远', names: PENIDA_ATTR.concat(PENIDA_HARBOURS), penida: 1 };
+  else if (p.n === 'La Brisa 酒吧') t = { title: '离酒店多远', names: CANGGU_RANKED };
+  else if (CANGGU_ALL.indexOf(p.n) >= 0) t = { title: '离 La Brisa 多远 · 离机场多远', names: ['La Brisa 酒吧', '机场'] };
+  else if (p.n === '机场') t = { title: '离仓谷酒店多远', names: CANGGU_RANKED };
+  else if (UBUD_ATTR.indexOf(p.n) >= 0) t = { title: '离酒店多远', names: UBUD_HOTELS };
+  else if (UBUD_HOTELS.indexOf(p.n) >= 0) t = { title: '离景点多远', names: UBUD_ATTR };
+  if (!t) return '';
+  var h = '<div class="banner note"><b>' + t.title + '（道路距离 · 时间为参考）</b>';
+  t.names.forEach(function(nm) {
+    var line = distLine(p.n, nm);
+    if (line) h += '<div class="drow"><b>' + nm + '</b><span>' + line + '</span></div>';
+  });
+  if (t.penida) h += '<p style="margin-top:6px">佩尼达山路陡、碎石多，实际出行以包车为准；摩托、步行时间仅供参考。</p>';
+  h += '<p style="margin-top:4px">开车时间按道路导航估算；摩托、步行按当地路况估算。</p></div>';
+  return h;
+}
+function rankListHTML(p, mode) {
+  var attrs = RANK_ATTRS[p.n] || [];
+  var repList = p.hotels.slice();
+  var distList = p.hotels.slice();
+  distList.sort(function(a, b){ return (distAvg(a, attrs) || 9999) - (distAvg(b, attrs) || 9999); });
+  var list = mode === 'dist' ? distList : repList;
+  var h = '';
+  list.forEach(function(hn, i) {
+    var hp = PTS.find(function(q){ return q.n === hn; });
+    var sub = hp ? hp.d.split('】')[1].split('·')[0] : '';
+    var cross = mode === 'dist' ? '口碑第' + (repList.indexOf(hn) + 1) + '位' : '距离第' + (distList.indexOf(hn) + 1) + '位';
+    if (mode === 'dist') { var av = distAvg(hn, attrs); if (av !== null) sub = '到主要景点开车平均' + fmtMin(av) + ' · ' + sub; }
+    sub = cross + ' · ' + sub;
+    h += '<a class="banner post" href="#" onclick="goHotel(\'' + hn + '\');return false;"><div class="cap"><div class="ic">第' + (i + 1) + '位</div><div><b>' + hn + '</b><span>' + sub + '</span></div></div></a>';
+  });
+  return h;
+}
+window.rankMode = function(btn, placeName, mode) {
+  var p = PTS.find(function(q){ return q.n === placeName; });
+  if (!p) return;
+  document.getElementById('rklist').innerHTML = rankListHTML(p, mode);
+  var sib = btn.parentNode.querySelectorAll('.rkbtn');
+  sib.forEach(function(b){ b.classList.toggle('on', b === btn); });
+};
+const PTS = [
+  {lng:112.7755,lat:-7.3131,n:'泗水市区',pd:'3日到 · 住3晚',plan:'推荐行程 · 2月3日到泗水，住 3 晚（3、5、6日）；4日住火山镇',d:'落脚点 · Skysuites Residence 两卧家庭套房（2月3、5、6日三晚）· 泗水段 2 天包车已订（Traveloka 订单 1415633594）',links:[{t:'小红书 · 泗水慢漫游（草莓绿了ii · 老城半天）',url:'https://www.xiaohongshu.com/explore/6ad02571000000000a020662'}],c:'blue',major:1,tag:'已定',tagok:1},
+  {lng:112.9530,lat:-7.9425,n:'Bromo 火山',pd:'4日白天',plan:'推荐行程 · 2月4日白天上山，不看日出；火山口徒步约 15 分钟',d:'白天去，不看日出 · 火山口徒步约 15 分钟，景色壮观 · 注意：有游客遇到当地摩托车队在路上逼停吉普车、强制付费改乘摩托（小红书帖子提醒，2026年10月的事，未核实）',links:[{t:'小红书 · Bromo 火山自由行，人均500+真实账单（是小艾呀）',url:'https://www.xiaohongshu.com/explore/6aedeb4100000000090213fe'},{t:'小红书 · Bromo 火山，避开人潮拥挤版（m00m-小红苕）',url:'https://www.xiaohongshu.com/explore/6a6b78900000000033033031'},{t:'小红书 · Bromo 火山避雷：被当地摩托车队打劫（子间）',url:'https://www.xiaohongshu.com/explore/68e139740000000007002eae'},{t:'小红书 · 租车游泗水去布罗莫看日落（Sakura）',url:'https://www.xiaohongshu.com/explore/6a2e0814000000001700aa98'}],c:'blue',major:1,tag:'已定',tagok:1},
+  {lng:112.9644,lat:-7.9228,n:'Lava View Lodge',pd:'4日住',d:'火山镇 · 2月4日晚住这里，第二天一早下山 · 位置是火山村大致位置',c:'blue',major:0,tag:'已定',tagok:1},
+  {lng:113.0161,lat:-7.8479,n:'马达卡里普拉瀑布',gap:'还差：2月5日上午下山顺路去，瀑布开没开出发前再核',d:'下山顺路 · 2月5日上午去，瀑布开放才进',c:'gray',major:0,tag:'新候选'},
+  {lng:112.7949,lat:-7.3746,n:'泗水机场',pd:'3日到 · 7日飞',plan:'推荐行程 · 2月3日落地泗水；2月7日飞巴厘岛',d:'朱安达机场 · 2月3日落地，2月7日飞巴厘岛（机票已出）',links:[{t:'小红书 · 泗水 Bromo 自驾租车攻略（王 · 机场落地取车）',url:'https://www.xiaohongshu.com/explore/6afa4ce70000000009022435'}],c:'blue',major:0,tag:'已定',tagok:1}
+];
+const ptEls = [];
+PTS.forEach(function(p) {
+  const el = document.createElement('div');
+  el.className = 'pt c-' + p.c + (p.major ? ' major' : '') + (p.side === 'l' ? ' ll' : '') + ((p.tag === '酒店候选' || p.tag === '已排除') ? ' hotel' : ' place');
+  if (p.lp) el.dataset.lp = p.lp;
+  el.style.left = PX(p.lng) + 'px'; el.style.top = PY(p.lat) + 'px';
+  el.innerHTML = '<div class="dot"></div>' + (p.pd ? '<div class="pdbadge">' + p.pd + '</div>' : '') + '<div class="nm">' + p.n + '</div>'; if (p.pd) el.classList.add('inplan');
+  if (p.lp === 'high') el.classList.add('high'); else if (p.lp) el.classList.add('low');
+  el.dataset.name = p.n;
+  world.appendChild(el); ptEls.push(el); p.el = el;
+});
+
+let s = 0.1, tx = 0, ty = 0, rafPending = false, flyTimer = null;
+function clampPan() {
+  const vw = view.clientWidth, vh = view.clientHeight, m = 80;
+  tx = Math.min(vw - m, Math.max(m - 9000 * s, tx));
+  ty = Math.min(vh - m, Math.max(m - 6000 * s, ty));
+}
+function paint() {
+  clampPan();
+  const vw = view.clientWidth, vh = view.clientHeight;
+  const vb = (-tx / s) + ' ' + (-ty / s) + ' ' + (vw / s) + ' ' + (vh / s);
+  landSvgs.forEach(function(svg){ svg.setAttribute('viewBox', vb); });
+  PTS.forEach(function(p) {
+    p.el.style.left = (PX(p.lng) * s + tx) + 'px';
+    p.el.style.top = (PY(p.lat) * s + ty) + 'px';
+  });
+  labelDefs.forEach(function(L) {
+    L.el.style.left = (PX(L.lng) * s + tx) + 'px';
+    L.el.style.top = (PY(L.lat) * s + ty) + 'px';
+  });
+  world.dataset.level = s < 0.22 ? 'far' : (s < 0.6 ? 'mid' : 'near');
+}
+function flyTo(ns, ntx, nty, dur) {
+  const s0 = s, x0 = tx, y0 = ty, t0 = performance.now(); dur = dur || 450;
+  if (flyTimer) cancelAnimationFrame(flyTimer);
+  function step(t) {
+    let k = Math.min(1, (t - t0) / dur);
+    k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    s = s0 + (ns - s0) * k; tx = x0 + (ntx - x0) * k; ty = y0 + (nty - y0) * k;
+    paint();
+    if (k < 1) flyTimer = requestAnimationFrame(step); else flyTimer = null;
+  }
+  flyTimer = requestAnimationFrame(step);
+}
+function stopFly() { if (flyTimer) { cancelAnimationFrame(flyTimer); flyTimer = null; } }
+function render() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(function(){ rafPending = false; paint(); });
+}
+function fit(anim) {
+  const vw = view.clientWidth, vh = view.clientHeight;
+  const x0 = PX(112.60), x1 = PX(113.20), y0 = PY(-7.20), y1 = PY(-8.05);
+  const ns = Math.min(vw / (x1 - x0), vh / (y1 - y0)) * 0.97;
+  const ntx = (vw - (x1 - x0) * ns) / 2 - x0 * ns;
+  const nty = (vh - (y1 - y0) * ns) / 2 - y0 * ns;
+  if (anim) flyTo(ns, ntx, nty); else { stopFly(); s = ns; tx = ntx; ty = nty; paint(); }
+}
+function zoomAt(cx, cy, f) {
+  stopFly();
+  const ns = Math.min(8, Math.max(0.05, s * f));
+  const k = ns / s;
+  tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns; render();
+}
+const pointers = new Map(); let moved = 0, pinchD = 0, downPt = null;
+view.addEventListener('pointerdown', function(e) {
+  stopFly();
+  if (pointers.size === 0) downPt = e.target.closest('.pt');
+  view.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+  if (pointers.size === 2) { const p = [...pointers.values()]; pinchD = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]); }
+  view.classList.add('grabbing');
+});
+view.addEventListener('pointermove', function(e) {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 1) { tx += dx; ty += dy; moved += Math.abs(dx) + Math.abs(dy); render(); }
+  else if (pointers.size === 2) {
+    const p = [...pointers.values()];
+    const d = Math.hypot(p[0][0]-p[1][0], p[0][1]-p[1][1]);
+    const mx = (p[0][0]+p[1][0])/2, my = (p[0][1]+p[1][1])/2;
+    if (pinchD > 0) zoomAt(mx, my, d / pinchD);
+    pinchD = d; moved += 10;
+  }
+});
+function endPointer(e) {
+  const wasTap = pointers.size === 1 && moved < 6;
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) view.classList.remove('grabbing');
+  if (wasTap && downPt) {
+    const p = PTS.find(function(q){ return q.n === downPt.dataset.name; });
+    if (p) focusPlace(p);
+  }
+  if (pointers.size === 0) downPt = null;
+}
+view.addEventListener('pointerup', endPointer);
+view.addEventListener('pointercancel', endPointer);
+view.addEventListener('wheel', function(e){ e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+view.addEventListener('dblclick', function(e){ if (!e.target.closest('.pt')) zoomAt(e.clientX, e.clientY, 1.7); });
+document.getElementById('zin').onclick = function(){ zoomAt(view.clientWidth/2, view.clientHeight/2, 1.45); };
+document.getElementById('zout').onclick = function(){ zoomAt(view.clientWidth/2, view.clientHeight/2, 0.69); };
+document.getElementById('zfit').onclick = function(){ unfocus(); };
+
+const panel = document.getElementById('panel');
+function bannerHTML(p) {
+  let h = '';
+  if (p.img) h += '<a class="banner" href="' + (p.full || p.img) + '"><img src="' + p.img + '" alt=""' + (p.imgtop ? ' style="object-position:top"' : '') + '><div class="cap"><b>' + (p.cap || '景点照片 · 点开看大图') + '</b><span>' + p.credit + '</span></div></a>';
+  if (p.plan) h += '<div style="background:#e9f7ec;border:1.5px solid #3d9e4d;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700;line-height:1.5">' + p.plan + '</div>';
+  if (p.gap) h += '<div style="background:#fff7e6;border:1.5px solid #d97706;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700;line-height:1.5">' + p.gap + '</div>';
+  if (p.hotels) { h += '<div style="font-weight:700;margin:10px 0 2px">本区酒店排名 · 点名字直接跳到那家</div><div style="margin:5px 0 7px"><button class="rkbtn on" onclick="rankMode(this,\'' + p.n + '\',\'rep\')">按口碑</button><button class="rkbtn" onclick="rankMode(this,\'' + p.n + '\',\'dist\')">按距离</button></div><div id="rklist">' + rankListHTML(p, 'rep') + '</div>'; }
+  if (p.links) p.links.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '" target="_blank" rel="noopener"><div class="cap"><div class="ic">网站</div><div><b>' + po.t + '</b><span>点开看酒店网站 · 对比房型和价格</span></div></div></a>'; });
+  if (p.posts) p.posts.forEach(function(po){ h += '<a class="banner post" href="' + po.url + '"><div class="cap"><div class="ic">小红书</div><div><b>' + po.t + '</b><span>点开看博主原文和实拍图（国内可打开）</span></div></div></a>'; });
+  h += '<div class="banner note"><b>说明</b><p>' + p.d + '</p></div>';
+  h += distSection(p);
+  return h;
+}
+function focusPlace(p) {
+  document.body.classList.remove('art');
+  document.body.classList.add('focus');
+  panel.className = 'place';
+  ptEls.forEach(function(el){ el.classList.toggle('sel', el.dataset.name === p.n); });
+  panel.innerHTML = '<div class="head"><h2>' + p.n + '</h2><span class="tag' + (p.tagok ? ' ok' : '') + '">' + p.tag + '</span>' + (WX[p.n] ? '<span class="tag wx">' + WX[p.n] + '</span>' : '') + '<button class="x" id="px">✕</button></div>' + bannerHTML(p);
+  panel.scrollTop = 0;
+  document.getElementById('px').onclick = unfocus;
+  setTimeout(function(){
+    const vw = view.clientWidth, vh = view.clientHeight;
+    flyTo(0.85, vw / 2 - PX(p.lng) * 0.85, vh / 2 - PY(p.lat) * 0.85);
+  }, 60);
+}
+window.goHotel = function(n){ var p = PTS.find(function(q){ return q.n === n; }); if (p) focusPlace(p); };
+function unfocus() {
+  document.body.classList.remove('focus'); document.body.classList.remove('art');
+  panel.className = ''; panel.innerHTML = '';
+  ptEls.forEach(function(el){ el.classList.remove('sel'); });
+  setTimeout(function(){ fit(true); }, 60);
+}
+const pc = document.getElementById('placeChips');
+document.getElementById('zplan').addEventListener('click', function(){ const on = document.body.classList.toggle('planmode'); this.classList.toggle('on', on); this.textContent = on ? '行程 ✓' : '行程'; });
+document.getElementById('zregion').onclick = function(){ location.href = 'index.html'; };
+pc.innerHTML = '<span class="lab">地点</span>';
+const allBtn = document.createElement('button');
+allBtn.className = 'chipbtn'; allBtn.textContent = '全图';
+allBtn.onclick = unfocus;
+pc.appendChild(allBtn);
+PTS.forEach(function(p){
+  if (p.tag === '酒店候选' || p.tag === '已排除') return;
+  const b = document.createElement('button');
+  b.className = 'chipbtn'; b.textContent = p.n;
+  b.onclick = function(){ focusPlace(p); };
+  pc.appendChild(b);
+});
+window.addEventListener('resize', function(){ if (!document.body.classList.contains('focus')) fit(false); });
+fit(false);
+</script>
+</body>
+</html>
